@@ -1,7 +1,9 @@
 """Custom binary Min-Heap priority queue built from scratch without heapq."""
 
 import math
-from typing import Any, List, Tuple
+from typing import Any, List, Tuple, Union
+
+TieBreaker = Union[str, int, float, Tuple[Any, ...]]
 
 
 class PriorityQueue:
@@ -10,8 +12,8 @@ class PriorityQueue:
     Each entry is stored as a 3-tuple ``(priority, tie_breaker, item)`` and
     ordered strictly by ``(priority, tie_breaker)`` in ascending order:
     smaller numeric priorities are dequeued first, and equal priorities are
-    resolved deterministically via lexicographical comparison of
-    ``tie_breaker``.
+    resolved deterministically via ``tie_breaker`` (strings for lexicographical
+    ID order, integers, or composite tuples such as ``(event_rank, event_id)``).
 
     Used across the simulation by:
     - ``MSTPlanner`` (Prim's algorithm for the defense MST).
@@ -21,14 +23,14 @@ class PriorityQueue:
 
     def __init__(self) -> None:
         """Initialize an empty binary Min-Heap."""
-        self._heap: List[Tuple[float, str, Any]] = []
+        self._heap: List[Tuple[float, TieBreaker, Any]] = []
 
     # -------------------------------------------------------------------------
     # Getters and Setters
     # -------------------------------------------------------------------------
 
     @property
-    def heap(self) -> List[Tuple[float, str, Any]]:
+    def heap(self) -> List[Tuple[float, TieBreaker, Any]]:
         """Return a shallow copy of the underlying heap array.
 
         Read-only property: direct external mutation is disallowed so the
@@ -40,19 +42,23 @@ class PriorityQueue:
     # Methods
     # =========================================================================
 
-    def push(self, priority: float, tie_breaker: str, item: Any) -> None:
+    def push(self, priority: float, tie_breaker: TieBreaker, item: Any) -> None:
         """Insert an item into the Min-Heap with a priority and tie-breaker.
 
         Args:
             priority: Finite numeric priority (smaller values dequeue first).
-            tie_breaker: String key used for deterministic lexicographical
-                tie-breaking when priorities are equal.
+            tie_breaker: Deterministic comparable key used when priorities are
+                equal. Accepts ``str`` (lexicographical tie-breaking), ``int``,
+                finite ``float``, or a ``tuple`` of those types, provided all
+                entries in the same queue remain mutually comparable.
             item: Arbitrary payload object associated with the entry.
 
         Raises:
-            TypeError: If priority is not numeric (or is bool) or tie_breaker
-                is not a string.
-            ValueError: If priority is NaN or infinite.
+            TypeError: If priority is not numeric (or is bool), if tie_breaker
+                is not a supported comparable key, or if tie_breaker cannot be
+                compared with existing tie-breakers in the queue.
+            ValueError: If priority or a float inside tie_breaker is NaN or
+                infinite.
 
         Time Complexity:
             O(log n), where n is the number of elements currently in the heap.
@@ -64,8 +70,8 @@ class PriorityQueue:
         numeric_priority = float(priority)
         if not math.isfinite(numeric_priority):
             raise ValueError("Argument 'priority' must be a finite number.")
-        if not isinstance(tie_breaker, str):
-            raise TypeError("Argument 'tie_breaker' must be a string.")
+
+        self._validate_tie_breaker(tie_breaker)
 
         self._heap.append((numeric_priority, tie_breaker, item))
         self._sift_up(len(self._heap) - 1)
@@ -130,6 +136,48 @@ class PriorityQueue:
     # -------------------------------------------------------------------------
     # Internal Min-Heap Helpers
     # -------------------------------------------------------------------------
+
+    def _validate_tie_breaker(self, tie_breaker: TieBreaker) -> None:
+        """Validate tie_breaker type, finiteness, and compatibility with heap.
+
+        Ensures all entries currently in the heap share the same comparable
+        key structure (e.g., all strings, all numbers, or all matching tuples)
+        so comparisons never raise TypeError mid-heapify.
+
+        Time Complexity:
+            O(1) for scalar keys (or O(k) for tuples of length k).
+        """
+        new_schema = self._extract_tie_breaker_schema(tie_breaker)
+        if self._heap:
+            existing_schema = self._extract_tie_breaker_schema(self._heap[0][1])
+            if new_schema != existing_schema:
+                raise TypeError(
+                    "Incompatible 'tie_breaker' type for this PriorityQueue: "
+                    f"expected structure {existing_schema}, got {new_schema}."
+                )
+
+    def _extract_tie_breaker_schema(self, value: Any) -> Any:
+        """Validate a tie-breaker component and return its comparable schema."""
+        if isinstance(value, bool):
+            raise TypeError(
+                "Argument 'tie_breaker' cannot be a boolean value."
+            )
+        if isinstance(value, str):
+            return "str"
+        if isinstance(value, (int, float)):
+            if not math.isfinite(float(value)):
+                raise ValueError(
+                    "Numeric values in 'tie_breaker' must be finite."
+                )
+            return "num"
+        if isinstance(value, tuple):
+            return tuple(
+                self._extract_tie_breaker_schema(elem) for elem in value
+            )
+        raise TypeError(
+            "Argument 'tie_breaker' must be a str, int, finite float, "
+            "or a tuple of those types."
+        )
 
     def _has_higher_priority(self, first_idx: int, second_idx: int) -> bool:
         """Compare two heap positions strictly by (priority, tie_breaker).
