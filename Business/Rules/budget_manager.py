@@ -49,3 +49,88 @@ class BudgetManager:
         if hasattr(self, "_total_budget") and value > self._total_budget:
             raise ValueError("reserved_budget cannot exceed total_budget.")
         self._reserved_budget = value
+
+    def get_available_budget(self) -> int:
+        """Return the unreserved monetary balance currently available for new operations.
+
+        Returns:
+            Available funds computed as total_budget - reserved_budget.
+        """
+        return self._total_budget - self._reserved_budget
+
+    def can_afford(self, amount: int) -> bool:
+        """Check whether the available budget can cover a non-negative expense.
+
+        Prevents any operation that would produce a negative available balance.
+
+        Args:
+            amount: Monetary amount to check (must be a non-negative integer).
+
+        Returns:
+            True if available budget is greater than or equal to amount; False otherwise.
+
+        Raises:
+            ValueError: If amount is not a non-negative integer.
+        """
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+            raise ValueError("amount must be a non-negative integer.")
+        return self.get_available_budget() >= amount
+
+    def reserve_funds(self, amount: int) -> bool:
+        """Reserve funds from the available balance for a pending operation.
+
+        Args:
+            amount: Monetary amount to reserve (must be a non-negative integer).
+
+        Returns:
+            True if the funds were reserved; False without modifying state if insufficient.
+
+        Raises:
+            ValueError: If amount is not a non-negative integer.
+        """
+        if not self.can_afford(amount):
+            return False
+        self._reserved_budget += amount
+        return True
+
+    def commit_expense(self, amount: int, from_reserved: bool = False) -> bool:
+        """Deduct a confirmed expense from either reserved or available funds.
+
+        Args:
+            amount: Monetary amount to spend (must be a non-negative integer).
+            from_reserved: If True, deducts from both reserved_budget and total_budget;
+                if False, deducts from unreserved available funds in total_budget.
+
+        Returns:
+            True if the expense succeeded; False without modifying balances otherwise.
+
+        Raises:
+            ValueError: If amount is not a non-negative integer.
+        """
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+            raise ValueError("amount must be a non-negative integer.")
+
+        if from_reserved:
+            if self._reserved_budget >= amount and self._total_budget >= amount:
+                self._reserved_budget -= amount
+                self._total_budget -= amount
+                return True
+            return False
+
+        if self.can_afford(amount):
+            self._total_budget -= amount
+            return True
+        return False
+
+    def add_reward(self, amount: int) -> None:
+        """Add a combat reward from a destroyed enemy machine to total_budget.
+
+        Args:
+            amount: Non-negative reward value to credit.
+
+        Raises:
+            ValueError: If amount is not a non-negative integer.
+        """
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+            raise ValueError("amount must be a non-negative integer.")
+        self._total_budget += amount
