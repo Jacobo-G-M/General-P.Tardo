@@ -154,3 +154,268 @@ class GroundTransport(TransportOperation):
         if not isinstance(value, bool):
             raise TypeError("bridge_collapsed_flag must be a boolean.")
         self._bridge_collapsed_flag = value
+
+    def update(self, dt: float, graph: Any, pf: Any) -> None:
+        """Advance ground movement by dt logical seconds along the elevated graph.
+
+        Enforces project domain rules:
+        - Returns immediately if status is 'COMPLETED', 'HALTED', or 'CANCELLED'.
+        - An already-started bridge crossing is allowed to finish even if the bridge
+          collapsed concurrently.
+        - Completing a bridge crossing in 'MOTO' mode calls
+          edge.register_moto_crossing() and sets bridge_collapsed_flag if it collapsed.
+        - Before entering each upcoming edge, checks next_edge.is_traversable(mode);
+          if blocked, recalculates from the current vertex or halts there.
+        - On arrival at the final destination, releases tower reservations (if Tower),
+          places soldiers via add_soldier, updates their state to 'STATIONED' (Tower)
+          or 'IDLE_AT_BASE', and marks the operation 'COMPLETED'.
+
+        Args:
+            dt: Elapsed logical time in seconds (must be finite and >= 0).
+            graph: ElevatedGraph instance containing vertices, edges, and bridges.
+            pf: PathFinder instance used for dynamic route recalculation.
+
+        Raises:
+            ValueError: If dt is not a finite non-negative number or destination is missing.
+        """
+        if (
+            isinstance(dt, bool)
+            or not isinstance(dt, (int, float))
+            or not math.isfinite(dt)
+            or dt < 0.0
+        ):
+            raise ValueError("dt must be a finite non-negative number.")
+
+        if self._status in ("COMPLETED", "HALTED", "CANCELLED") or dt == 0.0:
+            return
+
+        self._bridge_collapsed_flag = False
+        remaining_dt: float = float(dt)
+
+        while remaining_dt > 0.0 and self._status == "IN_TRANSIT":
+            # If not currently traversing an edge, attempt to enter the next segment.
+            if self._current_edge is None:
+                if (
+                    not self._route_vertices
+                    or self._current_index >= len(self._route_vertices) - 1
+                ):
+                    break
+
+                u_id: str = self._route_vertices[self._current_index]
+                v_id: str = self._route_vertices[self._current_index + 1]
+                next_edge: Optional[Any] = graph.get_edge(u_id, v_id)
+
+                if next_edge is None or not next_edge.is_traversable(self._mode):
+                    # Bridge or road ahead is unavailable: recalculate before entering.
+                    if not self.recalculate_from_next_vertex(graph, pf):
+                        self.halt_at_vertex(u_id)
+                        return
+                    continue
+
+                self._current_edge = next_edge
+                self._edge_progress = 0.0
+
+            # Progress along the active edge (crossings already started always finish).
+            travel_time: float = float(self._current_edge.get_travel_time(self._mode))
+            time_needed: float = max(0.0, travel_time - self._edge_progress)
+
+            if remaining_dt < time_needed:
+                self._edge_progress += remaining_dt
+                remaining_dt = 0.0
+            else:
+                remaining_dt -= time_needed
+                finished_edge: Any = self._current_edge
+
+                # Motorcycle wear applies only once a bridge crossing finishes.
+                if self._mode == "MOTO" and hasattr(finished_edge, "register_moto_crossing"):
+                    collapsed: bool = bool(finished_edge.register_moto_crossing())
+                    if collapsed:
+                        self._bridge_collapsed_flag = True
+
+                self._current_index += 1
+                self._current_edge = None
+                self._edge_progress = 0.0
+
+                reached_vertex_id: str = self._route_vertices[self._current_index]
+                for soldier in self._passengers:
+                    if hasattr(soldier, "set_current_vertex_id"):
+                        soldier.set_current_vertex_id(reached_vertex_id)
+                    else:
+                        soldier.current_vertex_id = reached_vertex_id
+
+                if self._current_index >= len(self._route_vertices) - 1:
+                    break
+
+        # Complete delivery if the operation reached the final vertex of its route.
+        if (
+            self._status == "IN_TRANSIT"
+            and self._current_edge is None
+            and (
+                not self._route_vertices
+                or self._current_index >= len(self._route_vertices) - 1
+            )
+        ):
+            dest_vertex: Optional[Any] = graph.get_vertex(self._destination_id)
+            if dest_vertex is None:
+                raise ValueError(
+                    f"Destination vertex '{self._destination_id}' does not exist in graph."
+                )
+
+            is_tower: bool = hasattr(dest_vertex, "release_slots")
+            if is_tower:
+                dest_vertex.release_slots(len(self._passengers))
+
+            final_soldier_state: str = "STATIONED" if is_tower else "IDLE_AT_BASE"
+            for soldier in self._passengers:
+                if hasattr(soldier, "set_current_vertex_id"):
+                    soldier.set_current_vertex_id(self._destination_id)
+                else:
+                    soldier.current_vertex_id = self._destination_id
+
+                if hasattr(soldier, "set_state"):
+                    soldier.set_state(final_soldier_state)
+                else:
+                    soldier.state = final_soldier_state
+
+                dest_vertex.add_soldier(soldier)
+
+            self._status = "COMPLETED"
+
+    def recalculate_from_next_vertex(self, graph: Any, pf: Any) -> bool:
+        """Recalculate the remaining ground route from the next valid vertex.
+
+        If the transport is currently stationed at a vertex (current_edge is None),
+        recalculates from that vertex. If it is mid-crossing on an edge, recalculates
+        from the destination vertex of the current edge without interrupting the
+        active crossing.
+
+        Args:
+            graph: ElevatedGraph instance with current edge availability.
+            pf: PathFinder instance providing dijkstra_elevated(...).
+
+        Returns:
+            True if a valid finite-cost alternative route was found and applied;
+            False otherwise.
+
+        Raises:
+            ValueError: If graph or pf is None.
+        """
+        if graph is None or pf is None:
+            raise ValueError("graph and pf cannot be None.")
+
+        if not self._route_vertices:
+            return False
+
+        if self._current_edge is None:
+            pivot_index: int = self._current_index
+        else:
+            pivot_index = self._current_index + 1
+
+        if pivot_index < 0 or pivot_index >= len(self._route_vertices):
+            return False
+
+        from_v_id: str = self._route_vertices[pivot_index]
+        new_path, cost = pf.dijkstra_elevated(
+            graph,
+            from_v_id,
+            self._destination_id,
+            self._mode,
+        )
+
+        if (
+            not new_path
+            or isinstance(cost, bool)
+            or not isinstance(cost, (int, float))
+            or not math.isfinite(cost)
+        ):
+            return False
+
+        # Preserve prefix up to pivot_index so an active crossing is never interrupted.
+        self._route_vertices = self._route_vertices[:pivot_index] + list(new_path)
+        return True
+
+    def halt_at_vertex(self, vertex_id: str) -> None:
+        """Halt the ground transport at a vertex when no alternative route exists.
+
+        Sets status to 'HALTED', clears active edge progress, stores vertex_id as
+        the resume point, and updates passenger positions while keeping them in a
+        non-attacking transit state.
+
+        Args:
+            vertex_id: Non-empty identifier of the vertex where soldiers wait.
+
+        Raises:
+            ValueError: If vertex_id is not a non-empty string.
+        """
+        if not isinstance(vertex_id, str) or not vertex_id.strip():
+            raise ValueError("vertex_id must be a non-empty string.")
+
+        self._status = "HALTED"
+        self._current_edge = None
+        self._edge_progress = 0.0
+        self._halted_vertex_id = vertex_id
+
+        for soldier in self._passengers:
+            if hasattr(soldier, "set_current_vertex_id"):
+                soldier.set_current_vertex_id(vertex_id)
+            else:
+                soldier.current_vertex_id = vertex_id
+
+            # Soldiers waiting during a halted transit must not attack.
+            if hasattr(soldier, "set_state"):
+                soldier.set_state("IN_TRANSIT")
+            else:
+                soldier.state = "IN_TRANSIT"
+
+    def resume_if_connected(self, graph: Any, pf: Any) -> bool:
+        """Retry pathfinding for a halted transport after connectivity changes.
+
+        If the operation is in 'HALTED' status, queries pf.dijkstra_elevated from
+        the halted vertex to destination_id. When a valid finite-cost path exists,
+        updates route_vertices, resets traversal cursors, clears halted_vertex_id,
+        restores status to 'IN_TRANSIT', and returns True.
+
+        Args:
+            graph: ElevatedGraph instance reflecting updated bridge availability.
+            pf: PathFinder instance providing dijkstra_elevated(...).
+
+        Returns:
+            True if the transport resumed movement; False if not halted or still disconnected.
+
+        Raises:
+            ValueError: If graph or pf is None.
+        """
+        if graph is None or pf is None:
+            raise ValueError("graph and pf cannot be None.")
+
+        if self._status != "HALTED":
+            return False
+
+        resume_vertex_id: Optional[str] = self._halted_vertex_id
+        if resume_vertex_id is None and 0 <= self._current_index < len(self._route_vertices):
+            resume_vertex_id = self._route_vertices[self._current_index]
+        if resume_vertex_id is None:
+            return False
+
+        new_path, cost = pf.dijkstra_elevated(
+            graph,
+            resume_vertex_id,
+            self._destination_id,
+            self._mode,
+        )
+
+        if (
+            not new_path
+            or isinstance(cost, bool)
+            or not isinstance(cost, (int, float))
+            or not math.isfinite(cost)
+        ):
+            return False
+
+        self._route_vertices = list(new_path)
+        self._current_index = 0
+        self._current_edge = None
+        self._edge_progress = 0.0
+        self._halted_vertex_id = None
+        self._status = "IN_TRANSIT"
+        return True
