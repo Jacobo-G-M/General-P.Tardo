@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from typing import Any, List, Tuple
 
 
@@ -110,3 +110,17 @@ class TransportOperation(ABC):
                 f"Invalid transport status '{value}'. Must be one of {self.VALID_STATUSES}."
             )
         self._status = value
+
+    @abstractmethod
+    def update(self, dt: float, graph: Any, pf: Any) -> None:
+        """Advance this transport operation by dt logical seconds.
+
+        Subclasses must implement how passengers move across the elevated graph,
+        react to connectivity changes, and complete delivery at their destination.
+
+        Args:
+            dt: Elapsed logical simulation time in seconds.
+            graph: ElevatedGraph instance representing human movement infrastructure.
+            pf: PathFinder instance used when route recalculation is required.
+        """
+        pass
