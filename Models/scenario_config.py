@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 
 class ScenarioConfig:
     """Stores configurable scenario parameters for planning, combat, and transport.
@@ -151,3 +153,54 @@ class ScenarioConfig:
         if isinstance(value, bool) or not isinstance(value, int):
             raise TypeError("helicopter_max_uses must be an integer.")
         self._helicopter_max_uses = value
+
+    def validate_parameters(self) -> bool:
+        """Validate all scenario configuration parameters against project constraints.
+
+        Checks finiteness and domain bounds for every parameter:
+        - alpha >= 0, beta >= 0
+        - k_max_towers > 0, d0_reference_time > 0, max_simulation_time > 0
+        - initial_budget >= 0
+        - helicopter_speed > 0, helicopter_cost >= 0, helicopter_max_uses >= 0
+
+        Returns:
+            True if all parameters are finite and satisfy project constraints;
+            False otherwise.
+        """
+        float_fields = (
+            self._alpha,
+            self._beta,
+            self._d0_reference_time,
+            self._max_simulation_time,
+            self._helicopter_speed,
+        )
+        if not all(
+            isinstance(val, (int, float))
+            and not isinstance(val, bool)
+            and math.isfinite(val)
+            for val in float_fields
+        ):
+            return False
+
+        int_fields = (
+            self._k_max_towers,
+            self._initial_budget,
+            self._helicopter_cost,
+            self._helicopter_max_uses,
+        )
+        if not all(
+            isinstance(val, int) and not isinstance(val, bool) for val in int_fields
+        ):
+            return False
+
+        return (
+            self._alpha >= 0.0
+            and self._beta >= 0.0
+            and self._k_max_towers > 0
+            and self._d0_reference_time > 0.0
+            and self._max_simulation_time > 0.0
+            and self._initial_budget >= 0
+            and self._helicopter_speed > 0.0
+            and self._helicopter_cost >= 0
+            and self._helicopter_max_uses >= 0
+        )
