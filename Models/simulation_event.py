@@ -101,3 +101,57 @@ class SimulationEvent:
         if not isinstance(value, dict):
             raise TypeError("payload must be a dictionary.")
         self._payload = dict(value)
+
+    def get_timestamp(self) -> float:
+        """Return the scheduled logical timestamp of this event in seconds."""
+        return self._timestamp
+
+    def get_id(self) -> str:
+        """Return the unique string identifier of this event (used as tie-breaker)."""
+        return self._event_id
+
+    def execute(self, controller: Any) -> None:
+        """Dispatch the scheduled event action on the simulation controller.
+
+        Supported event types:
+        - 'BRIDGE_REBUILT' / 'BRIDGE_COLLAPSED': logs the event and notifies
+          controller.on_connectivity_changed().
+        - 'COMBAT_TICK': invokes controller.resolve_combat_tick().
+        - 'LOG': appends the payload message (or a default summary) to
+          controller.action_log.
+        - Other custom types: records the event in controller.action_log.
+
+        Args:
+            controller: SimulationController instance handling the dispatched action.
+
+        Raises:
+            ValueError: If controller is None.
+        """
+        if controller is None:
+            raise ValueError("controller cannot be None.")
+
+        action_log = getattr(controller, "action_log", None)
+
+        if self._event_type in ("BRIDGE_REBUILT", "BRIDGE_COLLAPSED"):
+            if isinstance(action_log, list):
+                action_log.append(
+                    f"[t={self._timestamp:.2f}s] {self._event_type} on '{self._target_id}'."
+                )
+            controller.on_connectivity_changed()
+        elif self._event_type == "COMBAT_TICK":
+            controller.resolve_combat_tick()
+        elif self._event_type == "LOG":
+            message: str = str(
+                self._payload.get(
+                    "message",
+                    f"Event '{self._event_id}' targeting '{self._target_id}'.",
+                )
+            )
+            if isinstance(action_log, list):
+                action_log.append(f"[t={self._timestamp:.2f}s] {message}")
+        else:
+            if isinstance(action_log, list):
+                action_log.append(
+                    f"[t={self._timestamp:.2f}s] Event '{self._event_type}' "
+                    f"(id={self._event_id}, target='{self._target_id}')."
+                )
