@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local work guides (not tracked in shared repo)
+local_guides/
+tests/
