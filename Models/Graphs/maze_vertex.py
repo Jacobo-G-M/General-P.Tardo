@@ -78,3 +78,14 @@ class MazeVertex(Vertex):
             O(1).
         """
         return self._vertex_type == "ENTRY"
+
+    def is_exit(self) -> bool:
+        """Return whether this vertex is a maze exit point.
+
+        Returns:
+            ``True`` if ``_vertex_type == 'EXIT'``, ``False`` otherwise.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._vertex_type == "EXIT"
