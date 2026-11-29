@@ -1,0 +1,397 @@
+{
+  "parameters": {
+    "alpha": 1.6,
+    "beta": 0.25,
+    "k_max_towers": 4,
+    "d0_reference_time": 12.0,
+    "initial_budget": 2200,
+    "helicopter_speed": 22.0,
+    "helicopter_cost": 250,
+    "helicopter_max_uses": 4,
+    "max_simulation_time": 300.0
+  },
+  "elevated_graph": {
+    "vertices": [
+      {
+        "id": "BASE_COMMAND",
+        "x": 10.0,
+        "y": 35.0,
+        "z": 3.0,
+        "pos_type": "BASE",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "HP_NORTH",
+        "x": 22.0,
+        "y": 12.0,
+        "z": 2.0,
+        "pos_type": "HELIPAD",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "HP_SOUTH",
+        "x": 22.0,
+        "y": 58.0,
+        "z": 2.0,
+        "pos_type": "HELIPAD",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "TR_WEST",
+        "x": 28.0,
+        "y": 35.0,
+        "z": 1.5,
+        "pos_type": "TRANSIT",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "TC_FLOYD",
+        "x": 42.0,
+        "y": 20.0,
+        "z": 4.0,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 16.0
+      },
+      {
+        "id": "TC_WARSHALL",
+        "x": 44.0,
+        "y": 50.0,
+        "z": 3.5,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 16.0
+      },
+      {
+        "id": "TR_CENTER",
+        "x": 60.0,
+        "y": 35.0,
+        "z": 2.5,
+        "pos_type": "TRANSIT",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "TC_KRUSKAL",
+        "x": 74.0,
+        "y": 22.0,
+        "z": 4.5,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 17.0
+      },
+      {
+        "id": "TC_DIJKSTRA",
+        "x": 76.0,
+        "y": 48.0,
+        "z": 3.0,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 16.0
+      },
+      {
+        "id": "TC_CITADEL",
+        "x": 96.0,
+        "y": 35.0,
+        "z": 5.0,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 18.0
+      },
+      {
+        "id": "TC_OUTPOST_MOTO",
+        "x": 96.0,
+        "y": 10.0,
+        "z": 6.0,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 25.0
+      }
+    ],
+    "edges": [
+      {
+        "id": "E_BASE_HP_N",
+        "u": "BASE_COMMAND",
+        "v": "HP_NORTH",
+        "walk_time": 6.0,
+        "moto_time": 2.5,
+        "is_bridge": false
+      },
+      {
+        "id": "E_BASE_HP_S",
+        "u": "BASE_COMMAND",
+        "v": "HP_SOUTH",
+        "walk_time": 6.0,
+        "moto_time": 2.5,
+        "is_bridge": false
+      },
+      {
+        "id": "BR_WEST_GATE",
+        "u": "BASE_COMMAND",
+        "v": "TR_WEST",
+        "walk_time": 4.5,
+        "moto_time": 1.8,
+        "is_bridge": true,
+        "max_resistance": 2,
+        "rebuild_time": 10.0,
+        "rebuild_workers": 2
+      },
+      {
+        "id": "E_HPN_FLOYD",
+        "u": "HP_NORTH",
+        "v": "TC_FLOYD",
+        "walk_time": 5.5,
+        "moto_time": 2.4,
+        "is_bridge": false
+      },
+      {
+        "id": "E_HPS_WARSHALL",
+        "u": "HP_SOUTH",
+        "v": "TC_WARSHALL",
+        "walk_time": 5.8,
+        "moto_time": 2.6,
+        "is_bridge": false
+      },
+      {
+        "id": "E_WEST_FLOYD",
+        "u": "TR_WEST",
+        "v": "TC_FLOYD",
+        "walk_time": 4.8,
+        "moto_time": 2.2,
+        "is_bridge": false
+      },
+      {
+        "id": "E_WEST_WARSHALL",
+        "u": "TR_WEST",
+        "v": "TC_WARSHALL",
+        "walk_time": 5.0,
+        "moto_time": 2.3,
+        "is_bridge": false
+      },
+      {
+        "id": "BR_NORTH_SPAN",
+        "u": "TC_FLOYD",
+        "v": "TR_CENTER",
+        "walk_time": 5.2,
+        "moto_time": 2.1,
+        "is_bridge": true,
+        "max_resistance": 1,
+        "rebuild_time": 14.0,
+        "rebuild_workers": 2
+      },
+      {
+        "id": "E_SOUTH_SPAN",
+        "u": "TC_WARSHALL",
+        "v": "TR_CENTER",
+        "walk_time": 5.6,
+        "moto_time": 2.5,
+        "is_bridge": false
+      },
+      {
+        "id": "E_CENTER_KRUSKAL",
+        "u": "TR_CENTER",
+        "v": "TC_KRUSKAL",
+        "walk_time": 4.9,
+        "moto_time": 2.0,
+        "is_bridge": false
+      },
+      {
+        "id": "BR_SOUTH_RIVER",
+        "u": "TR_CENTER",
+        "v": "TC_DIJKSTRA",
+        "walk_time": 5.0,
+        "moto_time": 2.0,
+        "is_bridge": true,
+        "max_resistance": 2,
+        "rebuild_time": 12.0,
+        "rebuild_workers": 3
+      },
+      {
+        "id": "E_KRUSKAL_CITADEL",
+        "u": "TC_KRUSKAL",
+        "v": "TC_CITADEL",
+        "walk_time": 6.2,
+        "moto_time": 2.8,
+        "is_bridge": false
+      },
+      {
+        "id": "E_DIJKSTRA_CITADEL",
+        "u": "TC_DIJKSTRA",
+        "v": "TC_CITADEL",
+        "walk_time": 6.0,
+        "moto_time": 2.7,
+        "is_bridge": false
+      },
+      {
+        "id": "E_MOTO_HIGHWAY",
+        "u": "TC_KRUSKAL",
+        "v": "TC_OUTPOST_MOTO",
+        "walk_time": null,
+        "moto_time": 1.9,
+        "is_bridge": false
+      }
+    ]
+  },
+  "maze_graph": {
+    "vertices": [
+      {
+        "id": "MZ_ENTRY",
+        "x": 16.0,
+        "y": 35.0,
+        "vertex_type": "ENTRY"
+      },
+      {
+        "id": "MZ_A1",
+        "x": 32.0,
+        "y": 24.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_A2",
+        "x": 32.0,
+        "y": 46.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_B1",
+        "x": 52.0,
+        "y": 18.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_B2",
+        "x": 52.0,
+        "y": 35.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_B3",
+        "x": 52.0,
+        "y": 52.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_C1",
+        "x": 72.0,
+        "y": 24.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_C2",
+        "x": 72.0,
+        "y": 46.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_GATE",
+        "x": 90.0,
+        "y": 35.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "MZ_EXIT",
+        "x": 108.0,
+        "y": 35.0,
+        "vertex_type": "EXIT"
+      }
+    ],
+    "corridors": [
+      {
+        "id": "COR_E_A1",
+        "u": "MZ_ENTRY",
+        "v": "MZ_A1",
+        "length": 19.5,
+        "speed": 2.2
+      },
+      {
+        "id": "COR_E_A2",
+        "u": "MZ_ENTRY",
+        "v": "MZ_A2",
+        "length": 19.5,
+        "speed": 2.0
+      },
+      {
+        "id": "COR_A1_B1",
+        "u": "MZ_A1",
+        "v": "MZ_B1",
+        "length": 21.0,
+        "speed": 2.3
+      },
+      {
+        "id": "COR_A1_B2",
+        "u": "MZ_A1",
+        "v": "MZ_B2",
+        "length": 22.8,
+        "speed": 2.1
+      },
+      {
+        "id": "COR_A2_B2",
+        "u": "MZ_A2",
+        "v": "MZ_B2",
+        "length": 22.8,
+        "speed": 2.1
+      },
+      {
+        "id": "COR_A2_B3",
+        "u": "MZ_A2",
+        "v": "MZ_B3",
+        "length": 21.0,
+        "speed": 1.9
+      },
+      {
+        "id": "COR_B1_C1",
+        "u": "MZ_B1",
+        "v": "MZ_C1",
+        "length": 21.0,
+        "speed": 2.2
+      },
+      {
+        "id": "COR_B2_C1",
+        "u": "MZ_B2",
+        "v": "MZ_C1",
+        "length": 22.8,
+        "speed": 2.0
+      },
+      {
+        "id": "COR_B2_C2",
+        "u": "MZ_B2",
+        "v": "MZ_C2",
+        "length": 22.8,
+        "speed": 2.0
+      },
+      {
+        "id": "COR_B3_C2",
+        "u": "MZ_B3",
+        "v": "MZ_C2",
+        "length": 21.0,
+        "speed": 1.9
+      },
+      {
+        "id": "COR_C1_C2",
+        "u": "MZ_C1",
+        "v": "MZ_C2",
+        "length": 22.0,
+        "speed": 2.0
+      },
+      {
+        "id": "COR_C1_GATE",
+        "u": "MZ_C1",
+        "v": "MZ_GATE",
+        "length": 21.0,
+        "speed": 1.8
+      },
+      {
+        "id": "COR_C2_GATE",
+        "u": "MZ_C2",
+        "v": "MZ_GATE",
+        "length": 21.0,
+        "speed": 1.8
+      },
+      {
+        "id": "COR_FINAL",
+        "u": "MZ_GATE",
+        "v": "MZ_EXIT",
+        "length": 18.0,
+        "speed": 1.5
+      }
+    ]
+  },
+  "convoy": {
+    "tanks": 4,
+    "trucks": 5,
+    "robot_soldiers": 8
+  }
+}
