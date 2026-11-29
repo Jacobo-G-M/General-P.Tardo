@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any, List, Optional, Set, Tuple
 
 from Models.Combat.enemy_unit import EnemyUnit
@@ -249,3 +250,68 @@ class Convoy:
         x = float(x1) + (float(x2) - float(x1)) * ratio
         y = float(y1) + (float(y2) - float(y1)) * ratio
         return (x, y)
+
+    def choose_next_corridor(self, maze: Any, pf: Any) -> Optional[Any]:
+        """Recalculate the optimal route to the exit and enter the next corridor.
+
+        Uses ``pf.dijkstra_maze`` with ``_previous_vertex_id`` to apply the
+        anti-backtracking rule at the current vertex, stores the resulting
+        ``_planned_path``, and initializes traversal along the corridor from
+        ``_current_vertex_id`` to ``path[1]``.
+
+        Args:
+            maze: Maze graph object providing callable ``get_exit()`` and
+                ``get_edge(u_id, v_id)`` methods.
+            pf: PathFinder service providing a callable ``dijkstra_maze``
+                method.
+
+        Returns:
+            The selected ``Corridor`` to traverse next, or ``None`` if the
+            convoy is already at the exit or no valid path to the exit exists.
+
+        Raises:
+            TypeError: If ``maze`` lacks callable ``get_exit``/``get_edge`` or
+                ``pf`` lacks callable ``dijkstra_maze``.
+            KeyError: If the planned transition edge does not exist in ``maze``.
+
+        Time Complexity:
+            O((|V| + |E|) log |V|), dominated by ``pf.dijkstra_maze``.
+        """
+        for method_name in ("get_exit", "get_edge"):
+            if not callable(getattr(maze, method_name, None)):
+                raise TypeError(
+                    f"maze must provide a callable {method_name} method."
+                )
+
+        if not callable(getattr(pf, "dijkstra_maze", None)):
+            raise TypeError("pf must provide a callable dijkstra_maze method.")
+
+        exit_id = maze.get_exit().get_id()
+        if self._current_vertex_id == exit_id:
+            return None
+
+        path, cost = pf.dijkstra_maze(
+            maze,
+            self._current_vertex_id,
+            exit_id,
+            self._previous_vertex_id,
+        )
+        self._planned_path = list(path)
+        if len(self._planned_path) < 2 or not math.isfinite(cost):
+            self._target_vertex_id = None
+            self._current_corridor = None
+            self._progress_time = 0.0
+            return None
+
+        next_vertex_id = self._planned_path[1]
+        corridor = maze.get_edge(self._current_vertex_id, next_vertex_id)
+        if corridor is None:
+            raise KeyError(
+                f"Corridor between '{self._current_vertex_id}' and "
+                f"'{next_vertex_id}' not found in maze."
+            )
+
+        self._target_vertex_id = next_vertex_id
+        self._current_corridor = corridor
+        self._progress_time = 0.0
+        return corridor
