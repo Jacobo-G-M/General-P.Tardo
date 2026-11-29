@@ -69,6 +69,7 @@ class HelicopterTransport(TransportOperation):
         )
         self.flight_time_remaining = flight_time_remaining
         self.reserved_slots_at_target = reserved_slots_at_target
+        self._step_events: List[str] = []
 
     @property
     def speed(self) -> float:
@@ -194,6 +195,11 @@ class HelicopterTransport(TransportOperation):
             raise ValueError("reserved_slots_at_target must be a non-negative integer.")
         self._reserved_slots_at_target = value
 
+    @property
+    def step_events(self) -> List[str]:
+        """Return a copy of explanatory events produced during the latest update."""
+        return list(self._step_events)
+
     def authorize_flight(self, budget: Any, origin: Any) -> bool:
         """Validate and authorize a helicopter flight atomically.
 
@@ -307,14 +313,17 @@ class HelicopterTransport(TransportOperation):
         if target_vertex is None:
             raise ValueError(f"Target vertex '{target_id}' does not exist in graph.")
 
-        is_tower: bool = (
-            hasattr(target_vertex, "get_free_capacity")
-            and hasattr(target_vertex, "release_slots")
+        is_tower: bool = hasattr(target_vertex, "get_free_capacity") and (
+            hasattr(target_vertex, "release_reservation")
+            or hasattr(target_vertex, "release_slots")
         )
 
         if is_tower:
             if self._reserved_slots_at_target > 0:
-                target_vertex.release_slots(self._reserved_slots_at_target)
+                if hasattr(target_vertex, "release_reservation"):
+                    target_vertex.release_reservation(self._reserved_slots_at_target)
+                else:
+                    target_vertex.release_slots(self._reserved_slots_at_target)
                 self._reserved_slots_at_target = 0
 
             free_cap: int = max(0, int(target_vertex.get_free_capacity()))
@@ -322,20 +331,43 @@ class HelicopterTransport(TransportOperation):
             disembarking: List[Any] = self._passengers[:drop_count]
             self._passengers = self._passengers[drop_count:]
 
+            dropped_ids: List[str] = []
             for soldier in disembarking:
-                if hasattr(soldier, "set_current_vertex_id"):
-                    soldier.set_current_vertex_id(target_id)
+                sid = (
+                    soldier.get_id()
+                    if hasattr(soldier, "get_id")
+                    else str(getattr(soldier, "id", "soldier"))
+                )
+                dropped_ids.append(sid)
+                if hasattr(soldier, "mark_arrived_at_tower"):
+                    soldier.mark_arrived_at_tower(target_id)
                 else:
-                    soldier.current_vertex_id = target_id
+                    if hasattr(soldier, "set_current_vertex_id"):
+                        soldier.set_current_vertex_id(target_id)
+                    else:
+                        soldier.current_vertex_id = target_id
 
-                if hasattr(soldier, "set_state"):
-                    soldier.set_state("STATIONED")
-                else:
-                    soldier.state = "STATIONED"
+                    if hasattr(soldier, "set_state"):
+                        soldier.set_state("STATIONED")
+                    else:
+                        soldier.state = "STATIONED"
 
                 target_vertex.add_soldier(soldier)
+
+            if dropped_ids:
+                self._step_events.append(
+                    f"Helicopter '{self._operation_id}' disembarked {dropped_ids} "
+                    f"at tower '{target_id}'."
+                )
         else:
+            dropped_ids = []
             for soldier in self._passengers:
+                sid = (
+                    soldier.get_id()
+                    if hasattr(soldier, "get_id")
+                    else str(getattr(soldier, "id", "soldier"))
+                )
+                dropped_ids.append(sid)
                 if hasattr(soldier, "set_current_vertex_id"):
                     soldier.set_current_vertex_id(target_id)
                 else:
@@ -348,6 +380,11 @@ class HelicopterTransport(TransportOperation):
 
                 target_vertex.add_soldier(soldier)
             self._passengers = []
+            if dropped_ids:
+                self._step_events.append(
+                    f"Helicopter '{self._operation_id}' disembarked {dropped_ids} "
+                    f"at position '{target_id}'."
+                )
 
         if not self._passengers:
             self._flight_time_remaining = 0.0
@@ -366,8 +403,17 @@ class HelicopterTransport(TransportOperation):
                 dist: float = math.hypot(tx - cx, ty - cy)
                 candidates.append((dist, tower_id, tower))
 
+        surplus_ids = [
+            s.get_id() if hasattr(s, "get_id") else str(getattr(s, "id", "soldier"))
+            for s in self._passengers
+        ]
         if not candidates:
             self.return_surplus_to_base(graph)
+            self._step_events.append(
+                f"Helicopter '{self._operation_id}' found no active towers with free "
+                f"capacity for surplus {surplus_ids}; returning to base "
+                f"'{self._current_target_id}'."
+            )
             return
 
         candidates.sort(key=lambda item: (item[0], item[1]))
@@ -382,6 +428,11 @@ class HelicopterTransport(TransportOperation):
         self._current_target_id = next_tower_id
         self._flight_time_remaining = next_dist / self._speed
         self._status = "REDISTRIBUTING"
+        self._step_events.append(
+            f"Helicopter '{self._operation_id}' rerouting {len(surplus_ids)} surplus "
+            f"soldier(s) {surplus_ids} to nearest available tower '{next_tower_id}' "
+            f"(distance={next_dist:.2f}, reserved={slots_to_reserve})."
+        )
 
     def return_surplus_to_base(self, graph: Any) -> None:
         """Schedule a return flight leg to the base for unplaced surplus soldiers.
@@ -439,6 +490,7 @@ class HelicopterTransport(TransportOperation):
         ):
             raise ValueError("dt must be a finite non-negative number.")
 
+        self._step_events = []
         if self._status in ("COMPLETED", "CANCELLED") or dt == 0.0:
             return
 
@@ -474,7 +526,14 @@ class HelicopterTransport(TransportOperation):
         self._flight_time_remaining = 0.0
 
         if self._status == "RETURNING":
+            returned_ids: List[str] = []
             for soldier in self._passengers:
+                sid = (
+                    soldier.get_id()
+                    if hasattr(soldier, "get_id")
+                    else str(getattr(soldier, "id", "soldier"))
+                )
+                returned_ids.append(sid)
                 if hasattr(soldier, "set_current_vertex_id"):
                     soldier.set_current_vertex_id(target_id)
                 else:
@@ -489,5 +548,9 @@ class HelicopterTransport(TransportOperation):
 
             self._passengers = []
             self._status = "COMPLETED"
+            self._step_events.append(
+                f"Helicopter '{self._operation_id}' returned surplus soldiers "
+                f"{returned_ids} to base '{target_id}'."
+            )
         else:
             self.deliver_and_redistribute(graph)
