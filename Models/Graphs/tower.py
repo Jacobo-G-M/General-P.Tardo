@@ -205,3 +205,25 @@ class Tower(ElevatedVertex):
             return False
         self._reserved_slots += count
         return True
+
+    def release_reservation(self, count: int) -> None:
+        """Release up to ``count`` reserved soldier slots in the tower.
+
+        Decreases ``_reserved_slots`` by ``count`` while clamping the result so
+        that ``_reserved_slots`` never drops below ``0``.
+
+        Args:
+            count: Non-negative integer number of reserved slots to release.
+
+        Raises:
+            TypeError: If ``count`` is not an ``int`` (booleans are rejected).
+            ValueError: If ``count`` is strictly less than zero.
+
+        Time Complexity:
+            O(1).
+        """
+        if isinstance(count, bool) or not isinstance(count, int):
+            raise TypeError("count must be an integer.")
+        if count < 0:
+            raise ValueError("count must be greater than or equal to 0.")
+        self._reserved_slots = max(0, self._reserved_slots - count)
