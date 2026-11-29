@@ -134,3 +134,31 @@ class MazeGraph(Graph):
                 f"Entry vertex '{self._entry_id}' is not a MazeVertex instance."
             )
         return vertex
+
+    def get_exit(self) -> MazeVertex:
+        """Return the registered exit vertex of the maze.
+
+        Returns:
+            The ``MazeVertex`` configured as the maze exit point.
+
+        Raises:
+            ValueError: If no exit vertex has been registered in the maze or
+                if the registered exit vertex cannot be retrieved.
+            TypeError: If the stored exit vertex is not a ``MazeVertex``.
+
+        Time Complexity:
+            O(1) average time.
+        """
+        if self._exit_id is None:
+            raise ValueError("MazeGraph does not have an exit vertex configured.")
+
+        vertex = self.get_vertex(self._exit_id)
+        if vertex is None:
+            raise ValueError(
+                f"Exit vertex '{self._exit_id}' was not found in MazeGraph."
+            )
+        if not isinstance(vertex, MazeVertex):
+            raise TypeError(
+                f"Exit vertex '{self._exit_id}' is not a MazeVertex instance."
+            )
+        return vertex
