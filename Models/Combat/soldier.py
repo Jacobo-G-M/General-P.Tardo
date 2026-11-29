@@ -269,3 +269,15 @@ class Soldier(ABC):
             raise ValueError("z must be a finite number greater than or equal to 0.")
 
         return self._base_range * (1.0 + float(beta) * float(z))
+
+    def get_dps(self) -> float:
+        """Compute the soldier's average damage per second: d_s * f_s.
+
+        Returns:
+            Damage rate (damage multiplied by attack frequency), used in
+            corridor danger calculations.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._damage * self._attack_frequency
