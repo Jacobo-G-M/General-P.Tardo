@@ -18,6 +18,7 @@ class Soldier(ABC):
     VALID_STATES: Final[frozenset[str]] = frozenset(
         {"IDLE_AT_BASE", "IN_TRANSIT", "STATIONED"}
     )
+    _COOLDOWN_TOLERANCE: Final[float] = 1e-9
 
     def __init__(
         self,
@@ -281,3 +282,73 @@ class Soldier(ABC):
             O(1).
         """
         return self._damage * self._attack_frequency
+
+    def can_attack(self, current_time: float) -> bool:
+        """Return whether the soldier is eligible to attack at ``current_time``.
+
+        A soldier may attack only when stationed at a tower
+        (``_state == 'STATIONED'``; soldiers in base or in transit cannot
+        attack) and its reload period ``1.0 / _attack_frequency`` has elapsed
+        since ``_last_attack_time`` (with a ``1e-9`` floating-point tolerance).
+
+        Args:
+            current_time: Non-negative finite current simulation timestamp in
+                seconds.
+
+        Returns:
+            ``True`` if the soldier is stationed and ready to fire at
+            ``current_time``, ``False`` otherwise.
+
+        Raises:
+            TypeError: If ``current_time`` is not a real number.
+            ValueError: If ``current_time`` is not finite or is negative.
+
+        Time Complexity:
+            O(1).
+        """
+        if isinstance(current_time, bool) or not isinstance(
+            current_time, (int, float)
+        ):
+            raise TypeError("current_time must be a real number.")
+        if not math.isfinite(current_time) or current_time < 0.0:
+            raise ValueError(
+                "current_time must be a finite number greater than or equal to 0."
+            )
+
+        if self._state != "STATIONED":
+            return False
+
+        if self._last_attack_time is None:
+            return True
+
+        now = float(current_time)
+        if now < self._last_attack_time:
+            return False
+
+        reload_period = 1.0 / self._attack_frequency
+        return (now - self._last_attack_time) >= reload_period - self._COOLDOWN_TOLERANCE
+
+    def mark_arrived_at_tower(self, vertex_id: str) -> None:
+        """Transition the soldier to ``'STATIONED'`` at the given tower vertex.
+
+        Updates ``_current_vertex_id``, sets ``_state`` to ``'STATIONED'``,
+        and clears cooldown state (``_cooldown_timer = 0.0`` and
+        ``_last_attack_time = None``) so the soldier can fire on the next
+        combat tick.
+
+        Args:
+            vertex_id: Non-empty string identifier of the destination tower
+                vertex in G_E.
+
+        Raises:
+            TypeError: If ``vertex_id`` is not a ``str``.
+            ValueError: If ``vertex_id`` is empty or whitespace.
+
+        Time Complexity:
+            O(1).
+        """
+        # Validate and assign vertex_id first to preserve atomicity on failure.
+        self.current_vertex_id = vertex_id
+        self._state = "STATIONED"
+        self._cooldown_timer = 0.0
+        self._last_attack_time = None
