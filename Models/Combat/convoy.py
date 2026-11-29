@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Optional, Set
+from typing import TYPE_CHECKING, Any, List, Optional, Set, Tuple
 
 from Models.Combat.enemy_unit import EnemyUnit
 
@@ -189,3 +189,63 @@ class Convoy:
             and self._current_vertex_id == exit_id
             and not self.is_defeated()
         )
+
+    def get_current_position(self, maze: Any) -> Tuple[float, float]:
+        """Compute the convoy's current 2D spatial position in the maze.
+
+        If the convoy is stationed at a vertex (``_current_corridor is None`` or
+        ``_target_vertex_id is None``), returns the ``(x, y)`` coordinates of
+        ``maze.get_vertex(_current_vertex_id)``. Otherwise, linearly
+        interpolates between ``_current_vertex_id`` and ``_target_vertex_id``
+        using ``ratio = min(1.0, _progress_time / _current_corridor.get_base_time())``.
+
+        Args:
+            maze: Maze graph object providing a callable
+                ``get_vertex(vertex_id)`` method returning a ``Vertex`` with
+                ``get_coords()``.
+
+        Returns:
+            A ``(x, y)`` tuple of floats representing the convoy's position.
+
+        Raises:
+            TypeError: If ``maze`` does not provide a callable ``get_vertex``
+                method.
+            KeyError: If ``_current_vertex_id`` or ``_target_vertex_id`` is not
+                found in ``maze``.
+            ValueError: If the active corridor reports a non-positive base
+                traversal time.
+
+        Time Complexity:
+            O(1) average time.
+        """
+        get_vertex = getattr(maze, "get_vertex", None)
+        if not callable(get_vertex):
+            raise TypeError(
+                "maze must provide a callable get_vertex(vertex_id) method."
+            )
+
+        start_vertex = get_vertex(self._current_vertex_id)
+        if start_vertex is None:
+            raise KeyError(
+                f"Current vertex '{self._current_vertex_id}' not found in maze."
+            )
+
+        x1, y1 = start_vertex.get_coords()
+        if self._current_corridor is None or self._target_vertex_id is None:
+            return (float(x1), float(y1))
+
+        target_vertex = get_vertex(self._target_vertex_id)
+        if target_vertex is None:
+            raise KeyError(
+                f"Target vertex '{self._target_vertex_id}' not found in maze."
+            )
+
+        base_time = self._current_corridor.get_base_time()
+        if base_time <= 0.0:
+            raise ValueError("Corridor base time must be strictly greater than 0.")
+
+        ratio = min(1.0, max(0.0, self._progress_time / base_time))
+        x2, y2 = target_vertex.get_coords()
+        x = float(x1) + (float(x2) - float(x1)) * ratio
+        y = float(y1) + (float(y2) - float(y1)) * ratio
+        return (x, y)
