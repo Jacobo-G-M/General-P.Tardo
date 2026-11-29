@@ -179,3 +179,29 @@ class Tower(ElevatedVertex):
         if count <= 0:
             raise ValueError("count must be strictly greater than 0.")
         return self.get_free_capacity() >= count
+
+    def reserve_slots(self, count: int) -> bool:
+        """Reserve ``count`` incoming soldier slots if sufficient capacity exists.
+
+        Checks availability via ``self.can_accept(count)``. If enough free
+        capacity exists, increments ``_reserved_slots`` by ``count`` and returns
+        ``True``; otherwise leaves state unchanged and returns ``False``.
+
+        Args:
+            count: Strictly positive integer number of slots to reserve.
+
+        Returns:
+            ``True`` if the reservation succeeded, ``False`` if free capacity
+            was insufficient.
+
+        Raises:
+            TypeError: If ``count`` is not an ``int`` (booleans are rejected).
+            ValueError: If ``count`` is less than or equal to zero.
+
+        Time Complexity:
+            O(1).
+        """
+        if not self.can_accept(count):
+            return False
+        self._reserved_slots += count
+        return True
