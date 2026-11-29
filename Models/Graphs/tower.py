@@ -153,3 +153,29 @@ class Tower(ElevatedVertex):
             0,
             self._max_capacity - len(self._stationed_soldiers) - self._reserved_slots,
         )
+
+    def can_accept(self, count: int) -> bool:
+        """Check whether the tower has enough free capacity for ``count`` soldiers.
+
+        Evaluates ``self.get_free_capacity() >= count``, accounting for both
+        currently stationed soldiers and confirmed incoming slot reservations.
+
+        Args:
+            count: Strictly positive integer number of soldiers to check.
+
+        Returns:
+            ``True`` if at least ``count`` unreserved slots are available,
+            ``False`` otherwise.
+
+        Raises:
+            TypeError: If ``count`` is not an ``int`` (booleans are rejected).
+            ValueError: If ``count`` is less than or equal to zero.
+
+        Time Complexity:
+            O(1).
+        """
+        if isinstance(count, bool) or not isinstance(count, int):
+            raise TypeError("count must be an integer.")
+        if count <= 0:
+            raise ValueError("count must be strictly greater than 0.")
+        return self.get_free_capacity() >= count
