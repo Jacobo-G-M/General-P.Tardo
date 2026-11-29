@@ -1,1 +1,271 @@
+"""Abstract base Soldier entity for the human defense forces."""
 
+from __future__ import annotations
+
+from abc import ABC
+import math
+from typing import Final, Optional
+
+
+class Soldier(ABC):
+    """Abstract base class representing a human defense soldier.
+
+    Encapsulates combat statistics, operational state (at base, in transit, or
+    stationed), current vertex location, attack cooldown tracking, and
+    elevation-adjusted effective range calculation.
+    """
+
+    VALID_STATES: Final[frozenset[str]] = frozenset(
+        {"IDLE_AT_BASE", "IN_TRANSIT", "STATIONED"}
+    )
+
+    def __init__(
+        self,
+        soldier_id: str,
+        cost: int,
+        damage: float,
+        base_range: float,
+        attack_frequency: float,
+        current_vertex_id: str,
+        state: str = "IDLE_AT_BASE",
+        cooldown_timer: float = 0.0,
+        last_attack_time: Optional[float] = None,
+    ) -> None:
+        """Initialize a Soldier with validated statistics and initial state.
+
+        Args:
+            soldier_id: Unique, non-empty string identifier for the soldier.
+            cost: Strictly positive integer recruitment cost.
+            damage: Strictly positive finite damage dealt per attack.
+            base_range: Strictly positive finite base firing range.
+            attack_frequency: Strictly positive finite attack rate (attacks/s).
+            current_vertex_id: Non-empty string identifier of the soldier's
+                current vertex in G_E.
+            state: Initial operational state; must be one of
+                ``'IDLE_AT_BASE'``, ``'IN_TRANSIT'``, or ``'STATIONED'``.
+            cooldown_timer: Non-negative finite remaining cooldown in seconds
+                (defaults to ``0.0``).
+            last_attack_time: Optional non-negative finite timestamp of the
+                most recent attack (defaults to ``None``).
+
+        Raises:
+            TypeError: If any argument has an incompatible type (booleans are
+                rejected for numeric fields).
+            ValueError: If string identifiers are empty, if ``state`` is
+                invalid, or if numeric arguments violate positivity,
+                non-negativity, or finiteness constraints.
+
+        Time Complexity:
+            O(1).
+        """
+        if not isinstance(soldier_id, str):
+            raise TypeError("soldier_id must be a string.")
+        if not soldier_id.strip():
+            raise ValueError("soldier_id must be a non-empty string.")
+
+        if isinstance(cost, bool) or not isinstance(cost, int):
+            raise TypeError("cost must be an integer.")
+        if cost <= 0:
+            raise ValueError("cost must be strictly greater than 0.")
+
+        for param_name, value in (
+            ("damage", damage),
+            ("base_range", base_range),
+            ("attack_frequency", attack_frequency),
+        ):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(f"{param_name} must be a real number.")
+            if not math.isfinite(value) or value <= 0.0:
+                raise ValueError(
+                    f"{param_name} must be a finite number strictly greater than 0."
+                )
+
+        if isinstance(cooldown_timer, bool) or not isinstance(
+            cooldown_timer, (int, float)
+        ):
+            raise TypeError("cooldown_timer must be a real number.")
+        if not math.isfinite(cooldown_timer) or cooldown_timer < 0.0:
+            raise ValueError(
+                "cooldown_timer must be a finite number greater than or equal to 0."
+            )
+
+        if last_attack_time is not None:
+            if isinstance(last_attack_time, bool) or not isinstance(
+                last_attack_time, (int, float)
+            ):
+                raise TypeError("last_attack_time must be a real number or None.")
+            if not math.isfinite(last_attack_time) or last_attack_time < 0.0:
+                raise ValueError(
+                    "last_attack_time must be a finite number greater than or equal to 0."
+                )
+
+        self._id: str = soldier_id
+        self._cost: int = cost
+        self._damage: float = float(damage)
+        self._base_range: float = float(base_range)
+        self._attack_frequency: float = float(attack_frequency)
+        self._cooldown_timer: float = float(cooldown_timer)
+        self._last_attack_time: Optional[float] = (
+            float(last_attack_time) if last_attack_time is not None else None
+        )
+        # Validate and assign mutable operational attributes through setters.
+        self._state: str = "IDLE_AT_BASE"
+        self.state = state
+        self._current_vertex_id: str = ""
+        self.current_vertex_id = current_vertex_id
+
+    @property
+    def id(self) -> str:
+        """Return the soldier's unique immutable string identifier.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._id
+
+    @property
+    def cost(self) -> int:
+        """Return the soldier's recruitment cost.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._cost
+
+    @property
+    def damage(self) -> float:
+        """Return the soldier's damage per attack.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._damage
+
+    @property
+    def base_range(self) -> float:
+        """Return the soldier's base firing range without elevation bonus.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._base_range
+
+    @property
+    def attack_frequency(self) -> float:
+        """Return the soldier's attack frequency in attacks per second.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._attack_frequency
+
+    @property
+    def cooldown_timer(self) -> float:
+        """Return the remaining cooldown time in seconds before the next attack.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._cooldown_timer
+
+    @property
+    def state(self) -> str:
+        """Return the soldier's current operational state.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._state
+
+    @state.setter
+    def state(self, value: str) -> None:
+        """Update the soldier's operational state after validating it.
+
+        Args:
+            value: One of ``'IDLE_AT_BASE'``, ``'IN_TRANSIT'``, or ``'STATIONED'``.
+
+        Raises:
+            TypeError: If ``value`` is not a ``str``.
+            ValueError: If ``value`` is not a recognized soldier state.
+
+        Time Complexity:
+            O(1).
+        """
+        if not isinstance(value, str):
+            raise TypeError("state must be a string.")
+        if value not in self.VALID_STATES:
+            allowed = ", ".join(sorted(self.VALID_STATES))
+            raise ValueError(
+                f"Invalid soldier state '{value}'. Must be one of: {allowed}."
+            )
+        self._state = value
+
+    @property
+    def current_vertex_id(self) -> str:
+        """Return the vertex ID where the soldier is currently located.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._current_vertex_id
+
+    @current_vertex_id.setter
+    def current_vertex_id(self, value: str) -> None:
+        """Update the soldier's current vertex identifier after validating it.
+
+        Args:
+            value: Non-empty string identifier of a vertex in G_E.
+
+        Raises:
+            TypeError: If ``value`` is not a ``str``.
+            ValueError: If ``value`` is empty or whitespace.
+
+        Time Complexity:
+            O(1).
+        """
+        if not isinstance(value, str):
+            raise TypeError("current_vertex_id must be a string.")
+        if not value.strip():
+            raise ValueError("current_vertex_id must be a non-empty string.")
+        self._current_vertex_id = value
+
+    @property
+    def last_attack_time(self) -> Optional[float]:
+        """Return the timestamp of the soldier's last attack, or ``None``.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._last_attack_time
+
+    def get_effective_range(self, beta: float, z: float) -> float:
+        """Compute the elevation-adjusted effective firing range of the soldier.
+
+        Applies the domain formula ``R_ef = R_base * (1.0 + beta * z)``.
+
+        Args:
+            beta: Non-negative finite elevation range bonus coefficient.
+            z: Non-negative finite tower elevation coordinate.
+
+        Returns:
+            Effective firing range ``R_ef``.
+
+        Raises:
+            TypeError: If ``beta`` or ``z`` is not a real number.
+            ValueError: If ``beta`` or ``z`` is not finite or is strictly less
+                than zero.
+
+        Time Complexity:
+            O(1).
+        """
+        if isinstance(beta, bool) or not isinstance(beta, (int, float)):
+            raise TypeError("beta must be a real number.")
+        if not math.isfinite(beta) or beta < 0.0:
+            raise ValueError("beta must be a finite number greater than or equal to 0.")
+
+        if isinstance(z, bool) or not isinstance(z, (int, float)):
+            raise TypeError("z must be a real number.")
+        if not math.isfinite(z) or z < 0.0:
+            raise ValueError("z must be a finite number greater than or equal to 0.")
+
+        return self._base_range * (1.0 + float(beta) * float(z))
