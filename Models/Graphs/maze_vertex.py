@@ -68,6 +68,18 @@ class MazeVertex(Vertex):
         super().__init__(vertex_id, float(x), float(y))
         self._vertex_type: str = vertex_type
 
+    @property
+    def vertex_type(self) -> str:
+        """Return the maze vertex classification.
+
+        Returns:
+            One of ``'ENTRY'``, ``'EXIT'``, or ``'INTERSECTION'``.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._vertex_type
+
     def is_entry(self) -> bool:
         """Return whether this vertex is a maze entry point.
 
