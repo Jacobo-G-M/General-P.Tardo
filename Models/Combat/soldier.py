@@ -112,7 +112,11 @@ class Soldier(ABC):
         # Validate and assign mutable operational attributes through setters.
         self._state: str = "IDLE_AT_BASE"
         self.state = state
-        self._current_vertex_id: str = ""
+        self._current_vertex_id: Optional[str] = None
+        if not isinstance(current_vertex_id, str):
+            raise TypeError("current_vertex_id must be a string.")
+        if not current_vertex_id.strip():
+            raise ValueError("current_vertex_id must be a non-empty string.")
         self.current_vertex_id = current_vertex_id
 
     @property
@@ -202,8 +206,8 @@ class Soldier(ABC):
         self._state = value
 
     @property
-    def current_vertex_id(self) -> str:
-        """Return the vertex ID where the soldier is currently located.
+    def current_vertex_id(self) -> Optional[str]:
+        """Return the vertex ID where the soldier is located, or None in transit.
 
         Time Complexity:
             O(1).
@@ -211,24 +215,52 @@ class Soldier(ABC):
         return self._current_vertex_id
 
     @current_vertex_id.setter
-    def current_vertex_id(self, value: str) -> None:
+    def current_vertex_id(self, value: Optional[str]) -> None:
         """Update the soldier's current vertex identifier after validating it.
 
         Args:
-            value: Non-empty string identifier of a vertex in G_E.
+            value: Non-empty string identifier of a vertex in G_E, or None when
+                removed from a vertex during active transit.
 
         Raises:
-            TypeError: If ``value`` is not a ``str``.
-            ValueError: If ``value`` is empty or whitespace.
+            TypeError: If ``value`` is neither ``None`` nor a ``str``.
+            ValueError: If ``value`` is an empty or whitespace string.
 
         Time Complexity:
             O(1).
         """
+        if value is None:
+            self._current_vertex_id = None
+            return
         if not isinstance(value, str):
-            raise TypeError("current_vertex_id must be a string.")
+            raise TypeError("current_vertex_id must be a string or None.")
         if not value.strip():
             raise ValueError("current_vertex_id must be a non-empty string.")
         self._current_vertex_id = value
+
+    def get_id(self) -> str:
+        """Return the soldier's unique immutable string identifier."""
+        return self._id
+
+    def get_specialty(self) -> str:
+        """Return the uppercase specialty name (e.g., 'INFANTRY', 'SNIPER', 'ARTILLERY')."""
+        return type(self).__name__.upper()
+
+    def get_state(self) -> str:
+        """Return the soldier's current operational state."""
+        return self._state
+
+    def set_state(self, value: str) -> None:
+        """Update the soldier's operational state."""
+        self.state = value
+
+    def get_current_vertex_id(self) -> Optional[str]:
+        """Return the current vertex ID, or None while in transit."""
+        return self._current_vertex_id
+
+    def set_current_vertex_id(self, value: Optional[str]) -> None:
+        """Update the current vertex ID (or None while in transit)."""
+        self.current_vertex_id = value
 
     @property
     def last_attack_time(self) -> Optional[float]:
