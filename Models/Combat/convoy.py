@@ -143,3 +143,15 @@ class Convoy:
             O(K), where K <= N is the number of alive units.
         """
         return [unit for unit in self._units if unit.is_alive()]
+
+    def is_defeated(self) -> bool:
+        """Return whether every enemy unit in the convoy has been destroyed.
+
+        Returns:
+            ``True`` if no alive units remain (``len(self.get_alive_units()) == 0``),
+            ``False`` otherwise.
+
+        Time Complexity:
+            O(N), where N = len(_units).
+        """
+        return len(self.get_alive_units()) == 0
