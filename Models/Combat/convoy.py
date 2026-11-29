@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, List, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Final, List, Optional, Set, Tuple
 
 from Models.Combat.enemy_unit import EnemyUnit
 
@@ -19,6 +19,8 @@ class Convoy:
     dynamic corridor weights and the anti-backtracking rule, and it never
     reverses direction midway through a corridor.
     """
+
+    _TIME_TOLERANCE: Final[float] = 1e-12
 
     def __init__(
         self,
@@ -315,3 +317,92 @@ class Convoy:
         self._current_corridor = corridor
         self._progress_time = 0.0
         return corridor
+
+    def advance(self, dt: float, maze: Any, pf: Any) -> None:
+        """Advance the convoy along the maze by ``dt`` seconds.
+
+        Enforces the reactive navigation rules:
+            - Does nothing if the convoy is defeated, ``dt <= 0``, or it has
+              already reached the maze exit.
+            - Never reverses or changes direction while midway through a
+              corridor.
+            - Recalculates the next corridor via ``choose_next_corridor`` only
+              at vertices/intersections when ``_current_corridor is None``.
+            - Stops immediately upon reaching the exit vertex.
+
+        Args:
+            dt: Finite elapsed simulation time in seconds (non-positive values
+                are ignored).
+            maze: Maze graph object providing callable ``get_exit()`` and
+                ``get_edge(u_id, v_id)`` methods.
+            pf: PathFinder service providing a callable ``dijkstra_maze``
+                method.
+
+        Raises:
+            TypeError: If ``dt`` is not a real number (booleans rejected), if
+                ``maze`` lacks callable ``get_exit``/``get_edge``, or if ``pf``
+                lacks callable ``dijkstra_maze``.
+            ValueError: If ``dt`` is not finite, if an active corridor has
+                non-positive base traversal time, or if an active corridor is
+                missing ``_target_vertex_id``.
+
+        Time Complexity:
+            O(1) if the convoy remains on its current corridor during ``dt``;
+            O(K * (|V| + |E|) log |V|) if the convoy enters or crosses K
+            intersections during ``dt``.
+        """
+        if isinstance(dt, bool) or not isinstance(dt, (int, float)):
+            raise TypeError("dt must be a real number.")
+        if not math.isfinite(dt):
+            raise ValueError("dt must be a finite real number.")
+
+        for method_name in ("get_exit", "get_edge"):
+            if not callable(getattr(maze, method_name, None)):
+                raise TypeError(
+                    f"maze must provide a callable {method_name} method."
+                )
+
+        if not callable(getattr(pf, "dijkstra_maze", None)):
+            raise TypeError("pf must provide a callable dijkstra_maze method.")
+
+        if dt <= 0.0 or self.is_defeated():
+            return
+
+        exit_id = maze.get_exit().get_id()
+        if self.has_reached_exit(exit_id):
+            return
+
+        remaining_dt = float(dt)
+        while remaining_dt > self._TIME_TOLERANCE:
+            if self._current_corridor is None:
+                chosen = self.choose_next_corridor(maze, pf)
+                if chosen is None or self._current_corridor is None:
+                    break
+
+            if self._target_vertex_id is None:
+                raise ValueError(
+                    "Convoy has an active corridor without a target_vertex_id."
+                )
+
+            base_time = self._current_corridor.get_base_time()
+            if base_time <= 0.0 or not math.isfinite(base_time):
+                raise ValueError(
+                    "Corridor base time must be a finite number strictly greater than 0."
+                )
+
+            time_left = max(0.0, base_time - self._progress_time)
+
+            # Never change direction mid-corridor if time is insufficient to reach target.
+            if remaining_dt + self._TIME_TOLERANCE < time_left:
+                self._progress_time += remaining_dt
+                break
+
+            remaining_dt = max(0.0, remaining_dt - time_left)
+            self._previous_vertex_id = self._current_vertex_id
+            self._current_vertex_id = self._target_vertex_id
+            self._target_vertex_id = None
+            self._current_corridor = None
+            self._progress_time = 0.0
+
+            if self._current_vertex_id == exit_id:
+                break
