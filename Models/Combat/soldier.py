@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 import math
-from typing import Final, Optional
+from typing import Any, Final, List, Optional
 
 
 class Soldier(ABC):
@@ -352,3 +352,20 @@ class Soldier(ABC):
         self._state = "STATIONED"
         self._cooldown_timer = 0.0
         self._last_attack_time = None
+
+    @abstractmethod
+    def select_targets(self, enemies_in_range: List[Any]) -> List[Any]:
+        """Select enemy targets to strike from the units currently within range.
+
+        Concrete subclasses implement their domain-specific targeting policy:
+        ``Infantry`` and ``Sniper`` select the single alive unit with the
+        lowest ``current_hp`` (breaking ties by smallest lexicographical ID),
+        whereas ``Artillery`` selects all alive units within range.
+
+        Args:
+            enemies_in_range: List of enemy unit instances located within this
+                soldier's effective firing range.
+
+        Returns:
+            List of selected alive enemy units to receive damage.
+        """
