@@ -1,0 +1,249 @@
+{
+  "parameters": {
+    "alpha": 1.2,
+    "beta": 0.2,
+    "k_max_towers": 3,
+    "d0_reference_time": 10.0,
+    "initial_budget": 1400,
+    "helicopter_speed": 18.0,
+    "helicopter_cost": 200,
+    "helicopter_max_uses": 3,
+    "max_simulation_time": 300.0
+  },
+  "elevated_graph": {
+    "vertices": [
+      {
+        "id": "BASE_HQ",
+        "x": 8.0,
+        "y": 30.0,
+        "z": 2.0,
+        "pos_type": "BASE",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "PAD_WEST",
+        "x": 18.0,
+        "y": 14.0,
+        "z": 1.5,
+        "pos_type": "HELIPAD",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "TR_NORTH",
+        "x": 34.0,
+        "y": 12.0,
+        "z": 2.0,
+        "pos_type": "TRANSIT",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "TC_ALPHA",
+        "x": 36.0,
+        "y": 23.0,
+        "z": 3.0,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 15.0
+      },
+      {
+        "id": "TC_BRAVO",
+        "x": 54.0,
+        "y": 40.0,
+        "z": 2.5,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 15.0
+      },
+      {
+        "id": "TR_SOUTH",
+        "x": 32.0,
+        "y": 46.0,
+        "z": 1.0,
+        "pos_type": "TRANSIT",
+        "surveillance_radius": 0.0
+      },
+      {
+        "id": "TC_CHARLIE",
+        "x": 74.0,
+        "y": 28.0,
+        "z": 4.0,
+        "pos_type": "TOWER_CANDIDATE",
+        "surveillance_radius": 16.0
+      }
+    ],
+    "edges": [
+      {
+        "id": "E_HQ_PAD",
+        "u": "BASE_HQ",
+        "v": "PAD_WEST",
+        "walk_time": 5.0,
+        "moto_time": 2.5,
+        "is_bridge": false
+      },
+      {
+        "id": "E_PAD_TRN",
+        "u": "PAD_WEST",
+        "v": "TR_NORTH",
+        "walk_time": 6.0,
+        "moto_time": 3.0,
+        "is_bridge": false
+      },
+      {
+        "id": "BR_ALPHA",
+        "u": "BASE_HQ",
+        "v": "TC_ALPHA",
+        "walk_time": 7.0,
+        "moto_time": 3.0,
+        "is_bridge": true,
+        "max_resistance": 2,
+        "rebuild_time": 12.0,
+        "rebuild_workers": 2
+      },
+      {
+        "id": "E_TRN_ALPHA",
+        "u": "TR_NORTH",
+        "v": "TC_ALPHA",
+        "walk_time": 4.5,
+        "moto_time": 2.0,
+        "is_bridge": false
+      },
+      {
+        "id": "E_HQ_TRS",
+        "u": "BASE_HQ",
+        "v": "TR_SOUTH",
+        "walk_time": 6.5,
+        "moto_time": 3.0,
+        "is_bridge": false
+      },
+      {
+        "id": "E_TRS_BRAVO",
+        "u": "TR_SOUTH",
+        "v": "TC_BRAVO",
+        "walk_time": 6.0,
+        "moto_time": 2.8,
+        "is_bridge": false
+      },
+      {
+        "id": "E_ALPHA_BRAVO",
+        "u": "TC_ALPHA",
+        "v": "TC_BRAVO",
+        "walk_time": 6.5,
+        "moto_time": 3.2,
+        "is_bridge": false
+      },
+      {
+        "id": "BR_CHARLIE",
+        "u": "TC_ALPHA",
+        "v": "TC_CHARLIE",
+        "walk_time": 8.0,
+        "moto_time": 3.5,
+        "is_bridge": true,
+        "max_resistance": 1,
+        "rebuild_time": 15.0,
+        "rebuild_workers": 3
+      },
+      {
+        "id": "E_BRAVO_CHARLIE",
+        "u": "TC_BRAVO",
+        "v": "TC_CHARLIE",
+        "walk_time": 7.5,
+        "moto_time": 3.8,
+        "is_bridge": false
+      }
+    ]
+  },
+  "maze_graph": {
+    "vertices": [
+      {
+        "id": "M_ENTRY",
+        "x": 14.0,
+        "y": 30.0,
+        "vertex_type": "ENTRY"
+      },
+      {
+        "id": "M_J1",
+        "x": 28.0,
+        "y": 30.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "M_NORTH",
+        "x": 46.0,
+        "y": 20.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "M_SOUTH",
+        "x": 46.0,
+        "y": 42.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "M_J2",
+        "x": 64.0,
+        "y": 30.0,
+        "vertex_type": "INTERSECTION"
+      },
+      {
+        "id": "M_EXIT",
+        "x": 86.0,
+        "y": 30.0,
+        "vertex_type": "EXIT"
+      }
+    ],
+    "corridors": [
+      {
+        "id": "C_IN",
+        "u": "M_ENTRY",
+        "v": "M_J1",
+        "length": 14.0,
+        "speed": 2.0
+      },
+      {
+        "id": "C_UP_1",
+        "u": "M_J1",
+        "v": "M_NORTH",
+        "length": 21.0,
+        "speed": 2.1
+      },
+      {
+        "id": "C_UP_2",
+        "u": "M_NORTH",
+        "v": "M_J2",
+        "length": 21.0,
+        "speed": 2.1
+      },
+      {
+        "id": "C_DOWN_1",
+        "u": "M_J1",
+        "v": "M_SOUTH",
+        "length": 22.0,
+        "speed": 1.8
+      },
+      {
+        "id": "C_DOWN_2",
+        "u": "M_SOUTH",
+        "v": "M_J2",
+        "length": 22.0,
+        "speed": 1.8
+      },
+      {
+        "id": "C_CROSS",
+        "u": "M_NORTH",
+        "v": "M_SOUTH",
+        "length": 22.0,
+        "speed": 2.0
+      },
+      {
+        "id": "C_OUT",
+        "u": "M_J2",
+        "v": "M_EXIT",
+        "length": 22.0,
+        "speed": 1.6
+      }
+    ]
+  },
+  "convoy": {
+    "tanks": 2,
+    "trucks": 3,
+    "robot_soldiers": 4
+  }
+}
