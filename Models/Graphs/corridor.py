@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import Any, Tuple
 
 from Models.edge import Edge
 
@@ -111,32 +112,6 @@ class Corridor(Edge):
         """
         return self._current_danger
 
-    @current_danger.setter
-    def current_danger(self, value: float) -> None:
-        """Set the current danger score P(e) of the corridor.
-
-        Updating ``current_danger`` directly does not recalculate
-        ``current_weight`` because the dynamic weight depends on the
-        simulation risk parameter ``alpha``.
-
-        Args:
-            value: Non-negative finite danger score.
-
-        Raises:
-            TypeError: If ``value`` is not a real number.
-            ValueError: If ``value`` is not finite or is negative.
-
-        Time Complexity:
-            O(1).
-        """
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise TypeError("current_danger must be a real number.")
-        if not math.isfinite(value) or value < 0.0:
-            raise ValueError(
-                "current_danger must be a finite number greater than or equal to 0."
-            )
-        self._current_danger = float(value)
-
     @property
     def current_weight(self) -> float:
         """Return the current dynamic traversal weight w(e) of the corridor.
@@ -159,3 +134,43 @@ class Corridor(Edge):
             O(1).
         """
         return self._length / self._speed
+
+    def get_midpoint(self, maze: Any) -> Tuple[float, float]:
+        """Compute the 2D midpoint between the corridor's endpoint vertices.
+
+        Retrieves the endpoint vertices ``_u_id`` and ``_v_id`` from
+        ``maze.get_vertex(...)`` and computes ``((x1 + x2) / 2.0, (y1 + y2) / 2.0)``.
+
+        Args:
+            maze: Maze graph object providing a ``get_vertex(vertex_id)``
+                method that returns a ``Vertex`` instance (or ``None`` if absent).
+
+        Returns:
+            A ``(mx, my)`` tuple representing the corridor's 2D midpoint.
+
+        Raises:
+            TypeError: If ``maze`` does not provide a callable ``get_vertex``
+                method.
+            KeyError: If either endpoint vertex ``_u_id`` or ``_v_id`` is not
+                found in ``maze``.
+
+        Time Complexity:
+            O(1) average time, assuming O(1) lookup in ``maze.get_vertex``.
+        """
+        get_vertex = getattr(maze, "get_vertex", None)
+        if not callable(get_vertex):
+            raise TypeError(
+                "maze must provide a callable get_vertex(vertex_id) method."
+            )
+
+        u_vertex = get_vertex(self._u_id)
+        if u_vertex is None:
+            raise KeyError(f"Endpoint vertex '{self._u_id}' not found in maze.")
+
+        v_vertex = get_vertex(self._v_id)
+        if v_vertex is None:
+            raise KeyError(f"Endpoint vertex '{self._v_id}' not found in maze.")
+
+        x1, y1 = u_vertex.get_coords()
+        x2, y2 = v_vertex.get_coords()
+        return ((x1 + x2) / 2.0, (y1 + y2) / 2.0)
