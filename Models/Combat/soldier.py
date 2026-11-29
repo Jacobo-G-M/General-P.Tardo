@@ -369,3 +369,84 @@ class Soldier(ABC):
         Returns:
             List of selected alive enemy units to receive damage.
         """
+
+    def execute_attack(
+        self,
+        enemies_in_range: List[Any],
+        current_time: float,
+    ) -> int:
+        """Execute an attack against eligible targets in range at ``current_time``.
+
+        Follows the combat protocol:
+            1. If ``not self.can_attack(current_time)``, returns ``0``.
+            2. Selects targets via ``self.select_targets(enemies_in_range)``.
+            3. If no alive targets are selected, returns ``0`` without firing
+               or consuming reload cooldown.
+            4. Deals ``_damage`` to each alive target via ``enemy.take_damage``;
+               whenever a target dies, accumulates ``enemy.claim_reward()``.
+            5. Records ``_last_attack_time = current_time`` and returns the
+               total integer reward earned.
+
+        Args:
+            enemies_in_range: List of enemy units currently within effective
+                firing range.
+            current_time: Non-negative finite simulation timestamp in seconds.
+
+        Returns:
+            Total integer reward earned from enemy units destroyed by this
+            attack (``0`` if no attack occurred or no enemy was destroyed).
+
+        Raises:
+            TypeError: If ``enemies_in_range`` is not a ``list`` or if
+                ``current_time`` is not a real number.
+            ValueError: If ``current_time`` is negative or not finite.
+            AttributeError: If a selected target does not expose ``is_alive``.
+
+        Time Complexity:
+            O(T_select + |K|), where T_select is the cost of
+            ``select_targets(enemies_in_range)`` (typically O(N) for N units in
+            range) and |K| <= N is the number of selected targets.
+        """
+        if not isinstance(enemies_in_range, list):
+            raise TypeError("enemies_in_range must be a list.")
+
+        if not self.can_attack(current_time):
+            return 0
+
+        targets = self.select_targets(enemies_in_range)
+        if not targets:
+            return 0
+
+        alive_targets = [
+            enemy for enemy in targets if self._is_enemy_alive(enemy)
+        ]
+        if not alive_targets:
+            return 0
+
+        total_reward: int = 0
+        for enemy in alive_targets:
+            # Guard against duplicate target references so dead units are never hit again.
+            if not self._is_enemy_alive(enemy):
+                continue
+            enemy.take_damage(self._damage)
+            if not self._is_enemy_alive(enemy):
+                total_reward += int(enemy.claim_reward())
+
+        self._last_attack_time = float(current_time)
+        return total_reward
+
+    @staticmethod
+    def _is_enemy_alive(enemy: Any) -> bool:
+        """Check whether an enemy unit is currently alive.
+
+        Time Complexity:
+            O(1).
+        """
+        is_alive_attr = getattr(enemy, "is_alive", None)
+        if callable(is_alive_attr):
+            return bool(is_alive_attr())
+        if hasattr(enemy, "is_alive"):
+            return bool(enemy.is_alive)
+        raise AttributeError(
+            "Enemy object must expose a callable 'is_alive()' or 'is_alive' attribute."
+        )
