@@ -174,3 +174,24 @@ class EnemyUnit:
             O(1).
         """
         return self._alive
+
+    def claim_reward(self) -> int:
+        """Claim the destruction reward for this unit at most once.
+
+        Enforces the domain rule that a destroyed machine yields its monetary
+        reward exactly once: if the unit is dead (``not _alive``) and the
+        reward has not yet been claimed (``not _reward_claimed``), marks
+        ``_reward_claimed = True`` and returns ``_reward``; otherwise returns
+        ``0``.
+
+        Returns:
+            The unit's integer reward on the first claim after destruction, or
+            ``0`` if the unit is still alive or already claimed.
+
+        Time Complexity:
+            O(1).
+        """
+        if not self._alive and not self._reward_claimed:
+            self._reward_claimed = True
+            return self._reward
+        return 0
