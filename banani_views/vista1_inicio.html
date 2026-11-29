@@ -1,0 +1,2210 @@
+<div
+  class="export-wrapper"
+  style="
+    width: 1440px;
+    min-height: 812px;
+    position: relative;
+    font-family: var(--font-family-body);
+    background-color: var(--background);
+  "
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@100;200;300;400;500;600;700;800;900&family=Geist:wght@100;200;300;400;500;600;700;800;900&family=IBM+Plex+Mono:wght@100;200;300;400;500;600;700&family=IBM+Plex+Sans:wght@100;200;300;400;500;600;700&family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Nunito:wght@200;300;400;500;600;700;800;900&family=PT+Serif:wght@400;700&family=Roboto+Slab:wght@100;200;300;400;500;600;700;800;900&family=Roboto:wght@100;300;400;500;700;900&family=Shantell+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <html>
+    <head>
+      <style>
+        /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+        @layer properties;
+        @layer theme, base, components, utilities;
+        @layer theme {
+          :root,
+          :root {
+            --font-sans:
+              -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+              "Helvetica Neue", "Noto Sans", Arial, sans-serif,
+              "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+              "Noto Color Emoji";
+            --font-mono:
+              ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+              "Liberation Mono", "Courier New", monospace;
+            --color-black: #000;
+            --color-white: #fff;
+            --spacing: 0.25rem;
+            --text-xs: 12px;
+            --text-xs--line-height: calc(1 / 0.75);
+            --text-sm: 14px;
+            --text-sm--line-height: calc(1.25 / 0.875);
+            --text-base: 16px;
+            --text-base--line-height: calc(1.5 / 1);
+            --text-xl: 20px;
+            --text-xl--line-height: calc(1.75 / 1.25);
+            --font-weight-normal: 400;
+            --font-weight-medium: 500;
+            --font-weight-bold: 700;
+            --tracking-wide: 0.025em;
+            --tracking-wider: 0.05em;
+            --tracking-widest: 0.1em;
+            --leading-tight: 1.25;
+            --leading-snug: 1.375;
+            --leading-relaxed: 1.625;
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 24px;
+            --default-font-family: var(--font-sans);
+            --default-mono-font-family: var(--font-mono);
+            --radius: var(--radius-sm);
+            --color-background: #070b0a;
+            --color-foreground: #edf2ec;
+            --color-border: #1e2e28;
+            --color-input: #0f1815;
+            --color-primary: #c8f04a;
+            --color-primary-foreground: #0b1206;
+            --color-muted: #121c19;
+            --color-muted-foreground: #8ba096;
+            --color-surface: #0d1412;
+            --color-surface2: #131e1b;
+            --color-accent: #ffb224;
+            --color-accent2: #5eead4;
+            --color-danger: #ef4444;
+            --color-danger-soft: #2a1214;
+            --color-line: #22423a;
+            --color-emerald: #10b981;
+            --color-emerald-soft: #0b2620;
+            --color-cyan: #22d3ee;
+            --color-violet: #a78bfa;
+            --color-slate: #94a3b8;
+            --font-body: Inter;
+            --font-headings: Space Grotesk;
+          }
+        }
+        @layer base {
+          *,
+          ::after,
+          ::before,
+          ::backdrop,
+          ::file-selector-button {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border: 0 solid;
+          }
+          html,
+          :root {
+            line-height: 1.5;
+            -webkit-text-size-adjust: 100%;
+            tab-size: 4;
+            font-family: var(
+              --default-font-family,
+              -apple-system,
+              BlinkMacSystemFont,
+              "Segoe UI",
+              Roboto,
+              "Helvetica Neue",
+              "Noto Sans",
+              Arial,
+              sans-serif,
+              "Apple Color Emoji",
+              "Segoe UI Emoji",
+              "Segoe UI Symbol",
+              "Noto Color Emoji"
+            );
+            font-feature-settings: var(--default-font-feature-settings, normal);
+            font-variation-settings: var(
+              --default-font-variation-settings,
+              normal
+            );
+            -webkit-tap-highlight-color: transparent;
+          }
+          hr {
+            height: 0;
+            color: inherit;
+            border-top-width: 1px;
+          }
+          abbr:where([title]) {
+            -webkit-text-decoration: underline dotted;
+            text-decoration: underline dotted;
+          }
+          h1,
+          h2,
+          h3,
+          h4,
+          h5,
+          h6 {
+            font-size: inherit;
+            font-weight: inherit;
+          }
+          a {
+            color: inherit;
+            -webkit-text-decoration: inherit;
+            text-decoration: inherit;
+          }
+          b,
+          strong {
+            font-weight: bolder;
+          }
+          code,
+          kbd,
+          samp,
+          pre {
+            font-family: var(
+              --default-mono-font-family,
+              ui-monospace,
+              SFMono-Regular,
+              Menlo,
+              Monaco,
+              Consolas,
+              "Liberation Mono",
+              "Courier New",
+              monospace
+            );
+            font-feature-settings: var(
+              --default-mono-font-feature-settings,
+              normal
+            );
+            font-variation-settings: var(
+              --default-mono-font-variation-settings,
+              normal
+            );
+            font-size: 1em;
+          }
+          small {
+            font-size: 80%;
+          }
+          sub,
+          sup {
+            font-size: 75%;
+            line-height: 0;
+            position: relative;
+            vertical-align: baseline;
+          }
+          sub {
+            bottom: -0.25em;
+          }
+          sup {
+            top: -0.5em;
+          }
+          table {
+            text-indent: 0;
+            border-color: inherit;
+            border-collapse: collapse;
+          }
+          :-moz-focusring:where(:not(iframe)) {
+            outline: auto;
+          }
+          progress {
+            vertical-align: baseline;
+          }
+          summary {
+            display: list-item;
+          }
+          ol,
+          ul,
+          menu {
+            list-style: none;
+          }
+          img,
+          svg,
+          video,
+          canvas,
+          audio,
+          iframe,
+          embed,
+          object {
+            display: block;
+            vertical-align: middle;
+          }
+          img,
+          video {
+            max-width: 100%;
+            height: auto;
+          }
+          button,
+          input,
+          select,
+          optgroup,
+          textarea,
+          ::file-selector-button {
+            font: inherit;
+            font-feature-settings: inherit;
+            font-variation-settings: inherit;
+            letter-spacing: inherit;
+            color: inherit;
+            border-radius: 0;
+            background-color: transparent;
+            opacity: 1;
+          }
+          :where(select:is([multiple], [size])) optgroup {
+            font-weight: bolder;
+          }
+          :where(select:is([multiple], [size])) optgroup option {
+            padding-inline-start: 20px;
+          }
+          ::file-selector-button {
+            margin-inline-end: 4px;
+          }
+          ::placeholder {
+            opacity: 1;
+          }
+          @supports (not (-webkit-appearance: -apple-pay-button)) or
+            (contain-intrinsic-size: 1px) {
+            ::placeholder {
+              color: currentcolor;
+              @supports (color: color-mix(in lab, red, red)) {
+                color: color-mix(in oklab, currentcolor 50%, transparent);
+              }
+            }
+          }
+          textarea {
+            resize: vertical;
+          }
+          ::-webkit-search-decoration {
+            -webkit-appearance: none;
+          }
+          ::-webkit-date-and-time-value {
+            min-height: 1lh;
+            text-align: inherit;
+          }
+          ::-webkit-datetime-edit {
+            display: inline-flex;
+          }
+          ::-webkit-datetime-edit-fields-wrapper {
+            padding: 0;
+          }
+          ::-webkit-datetime-edit,
+          ::-webkit-datetime-edit-year-field,
+          ::-webkit-datetime-edit-month-field,
+          ::-webkit-datetime-edit-day-field,
+          ::-webkit-datetime-edit-hour-field,
+          ::-webkit-datetime-edit-minute-field,
+          ::-webkit-datetime-edit-second-field,
+          ::-webkit-datetime-edit-millisecond-field,
+          ::-webkit-datetime-edit-meridiem-field {
+            padding-block: 0;
+          }
+          ::-webkit-calendar-picker-indicator {
+            line-height: 1;
+          }
+          :-moz-ui-invalid {
+            box-shadow: none;
+          }
+          button,
+          input:where([type="button"], [type="reset"], [type="submit"]),
+          ::file-selector-button {
+            appearance: button;
+          }
+          ::-webkit-inner-spin-button,
+          ::-webkit-outer-spin-button {
+            height: auto;
+          }
+          [hidden]:where(:not([hidden="until-found"])) {
+            display: none !important;
+          }
+        }
+        @layer utilities {
+          .pointer-events-none {
+            pointer-events: none;
+          }
+          .absolute {
+            position: absolute;
+          }
+          .relative {
+            position: relative;
+          }
+          .inset-0 {
+            inset: 0px;
+          }
+          .inset-x-0 {
+            inset-inline: 0px;
+          }
+          .-top-9 {
+            top: calc(var(--spacing) * -9);
+          }
+          .top-0 {
+            top: 0px;
+          }
+          .top-\[31\%\] {
+            top: 31%;
+          }
+          .top-\[32\%\] {
+            top: 32%;
+          }
+          .top-\[46\%\] {
+            top: 46%;
+          }
+          .top-\[48\%\] {
+            top: 48%;
+          }
+          .right-3 {
+            right: calc(var(--spacing) * 3);
+          }
+          .right-4 {
+            right: calc(var(--spacing) * 4);
+          }
+          .right-5 {
+            right: calc(var(--spacing) * 5);
+          }
+          .bottom-3 {
+            bottom: calc(var(--spacing) * 3);
+          }
+          .bottom-4 {
+            bottom: calc(var(--spacing) * 4);
+          }
+          .bottom-\[26\%\] {
+            bottom: 26%;
+          }
+          .left-1\/2 {
+            left: calc(1 / 2 * 100%);
+          }
+          .left-3 {
+            left: calc(var(--spacing) * 3);
+          }
+          .left-4 {
+            left: calc(var(--spacing) * 4);
+          }
+          .left-5 {
+            left: calc(var(--spacing) * 5);
+          }
+          .left-\[38\%\] {
+            left: 38%;
+          }
+          .z-10 {
+            z-index: 10;
+          }
+          .z-20 {
+            z-index: 20;
+          }
+          .mx-auto {
+            margin-inline: auto;
+          }
+          .-mt-12 {
+            margin-top: calc(var(--spacing) * -12);
+          }
+          .mt-0\.5 {
+            margin-top: calc(var(--spacing) * 0.5);
+          }
+          .mt-1 {
+            margin-top: var(--spacing);
+          }
+          .mt-1\.5 {
+            margin-top: calc(var(--spacing) * 1.5);
+          }
+          .mt-2 {
+            margin-top: calc(var(--spacing) * 2);
+          }
+          .mt-2\.5 {
+            margin-top: calc(var(--spacing) * 2.5);
+          }
+          .mt-3 {
+            margin-top: calc(var(--spacing) * 3);
+          }
+          .mt-4 {
+            margin-top: calc(var(--spacing) * 4);
+          }
+          .mt-5 {
+            margin-top: calc(var(--spacing) * 5);
+          }
+          .mt-6 {
+            margin-top: calc(var(--spacing) * 6);
+          }
+          .mt-7 {
+            margin-top: calc(var(--spacing) * 7);
+          }
+          .mt-8 {
+            margin-top: calc(var(--spacing) * 8);
+          }
+          .mb-5 {
+            margin-bottom: calc(var(--spacing) * 5);
+          }
+          .-ml-12 {
+            margin-left: calc(var(--spacing) * -12);
+          }
+          .flex {
+            display: flex;
+          }
+          .grid {
+            display: grid;
+          }
+          .hidden {
+            display: none;
+          }
+          .h-1 {
+            height: var(--spacing);
+          }
+          .h-1\.5 {
+            height: calc(var(--spacing) * 1.5);
+          }
+          .h-2 {
+            height: calc(var(--spacing) * 2);
+          }
+          .h-2\.5 {
+            height: calc(var(--spacing) * 2.5);
+          }
+          .h-3\.5 {
+            height: calc(var(--spacing) * 3.5);
+          }
+          .h-4 {
+            height: calc(var(--spacing) * 4);
+          }
+          .h-5 {
+            height: calc(var(--spacing) * 5);
+          }
+          .h-6 {
+            height: calc(var(--spacing) * 6);
+          }
+          .h-7 {
+            height: calc(var(--spacing) * 7);
+          }
+          .h-8 {
+            height: calc(var(--spacing) * 8);
+          }
+          .h-9 {
+            height: calc(var(--spacing) * 9);
+          }
+          .h-12 {
+            height: calc(var(--spacing) * 12);
+          }
+          .h-24 {
+            height: calc(var(--spacing) * 24);
+          }
+          .h-\[220px\] {
+            height: 220px;
+          }
+          .h-full {
+            height: 100%;
+          }
+          .h-px {
+            height: 1px;
+          }
+          .w-1 {
+            width: var(--spacing);
+          }
+          .w-1\.5 {
+            width: calc(var(--spacing) * 1.5);
+          }
+          .w-2 {
+            width: calc(var(--spacing) * 2);
+          }
+          .w-2\.5 {
+            width: calc(var(--spacing) * 2.5);
+          }
+          .w-3\.5 {
+            width: calc(var(--spacing) * 3.5);
+          }
+          .w-4 {
+            width: calc(var(--spacing) * 4);
+          }
+          .w-6 {
+            width: calc(var(--spacing) * 6);
+          }
+          .w-7 {
+            width: calc(var(--spacing) * 7);
+          }
+          .w-8 {
+            width: calc(var(--spacing) * 8);
+          }
+          .w-9 {
+            width: calc(var(--spacing) * 9);
+          }
+          .w-12 {
+            width: calc(var(--spacing) * 12);
+          }
+          .w-24 {
+            width: calc(var(--spacing) * 24);
+          }
+          .w-\[400px\] {
+            width: 400px;
+          }
+          .w-\[680px\] {
+            width: 680px;
+          }
+          .w-\[860px\] {
+            width: 860px;
+          }
+          .w-full {
+            width: 100%;
+          }
+          .max-w-\[520px\] {
+            max-width: 520px;
+          }
+          .max-w-\[620px\] {
+            max-width: 620px;
+          }
+          .min-w-0 {
+            min-width: 0px;
+          }
+          .min-w-\[310px\] {
+            min-width: 310px;
+          }
+          .flex-1 {
+            flex: 1;
+          }
+          .shrink-0 {
+            flex-shrink: 0;
+          }
+          .-translate-x-1\/2 {
+            --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+            translate: var(--tw-translate-x) var(--tw-translate-y);
+          }
+          .grid-cols-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          .grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+          .flex-col {
+            flex-direction: column;
+          }
+          .flex-wrap {
+            flex-wrap: wrap;
+          }
+          .items-center {
+            align-items: center;
+          }
+          .items-start {
+            align-items: flex-start;
+          }
+          .justify-between {
+            justify-content: space-between;
+          }
+          .justify-center {
+            justify-content: center;
+          }
+          .justify-end {
+            justify-content: flex-end;
+          }
+          .justify-start {
+            justify-content: flex-start;
+          }
+          .gap-1 {
+            gap: var(--spacing);
+          }
+          .gap-1\.5 {
+            gap: calc(var(--spacing) * 1.5);
+          }
+          .gap-2 {
+            gap: calc(var(--spacing) * 2);
+          }
+          .gap-2\.5 {
+            gap: calc(var(--spacing) * 2.5);
+          }
+          .gap-3 {
+            gap: calc(var(--spacing) * 3);
+          }
+          .gap-4 {
+            gap: calc(var(--spacing) * 4);
+          }
+          .gap-5 {
+            gap: calc(var(--spacing) * 5);
+          }
+          .gap-6 {
+            gap: calc(var(--spacing) * 6);
+          }
+          .gap-x-4 {
+            column-gap: calc(var(--spacing) * 4);
+          }
+          .gap-y-1 {
+            row-gap: var(--spacing);
+          }
+          .truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .overflow-hidden {
+            overflow: hidden;
+          }
+          .rounded {
+            border-radius: var(--radius);
+          }
+          .rounded-full {
+            border-radius: calc(infinity * 1px);
+          }
+          .rounded-lg {
+            border-radius: var(--radius-lg);
+          }
+          .rounded-md {
+            border-radius: var(--radius-md);
+          }
+          .rounded-xl {
+            border-radius: var(--radius-xl);
+          }
+          .rounded-t-lg {
+            border-top-left-radius: var(--radius-lg);
+            border-top-right-radius: var(--radius-lg);
+          }
+          .border {
+            border-style: var(--tw-border-style);
+            border-width: 1px;
+          }
+          .border-2 {
+            border-style: var(--tw-border-style);
+            border-width: 2px;
+          }
+          .border-t {
+            border-top-style: var(--tw-border-style);
+            border-top-width: 1px;
+          }
+          .border-r {
+            border-right-style: var(--tw-border-style);
+            border-right-width: 1px;
+          }
+          .border-b {
+            border-bottom-style: var(--tw-border-style);
+            border-bottom-width: 1px;
+          }
+          .border-b-0 {
+            border-bottom-style: var(--tw-border-style);
+            border-bottom-width: 0px;
+          }
+          .border-accent\/40 {
+            border-color: color-mix(in srgb, #ffb224 40%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-accent) 40%,
+                transparent
+              );
+            }
+          }
+          .border-border {
+            border-color: var(--color-border);
+          }
+          .border-cyan {
+            border-color: var(--color-cyan);
+          }
+          .border-cyan\/30 {
+            border-color: color-mix(in srgb, #22d3ee 30%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-cyan) 30%,
+                transparent
+              );
+            }
+          }
+          .border-cyan\/40 {
+            border-color: color-mix(in srgb, #22d3ee 40%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-cyan) 40%,
+                transparent
+              );
+            }
+          }
+          .border-danger {
+            border-color: var(--color-danger);
+          }
+          .border-danger\/30 {
+            border-color: color-mix(in srgb, #ef4444 30%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-danger) 30%,
+                transparent
+              );
+            }
+          }
+          .border-danger\/40 {
+            border-color: color-mix(in srgb, #ef4444 40%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-danger) 40%,
+                transparent
+              );
+            }
+          }
+          .border-emerald\/30 {
+            border-color: color-mix(in srgb, #10b981 30%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-emerald) 30%,
+                transparent
+              );
+            }
+          }
+          .border-emerald\/40 {
+            border-color: color-mix(in srgb, #10b981 40%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-emerald) 40%,
+                transparent
+              );
+            }
+          }
+          .border-foreground {
+            border-color: var(--color-foreground);
+          }
+          .border-line {
+            border-color: var(--color-line);
+          }
+          .border-primary {
+            border-color: var(--color-primary);
+          }
+          .border-primary\/40 {
+            border-color: color-mix(in srgb, #c8f04a 40%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-primary) 40%,
+                transparent
+              );
+            }
+          }
+          .border-transparent {
+            border-color: transparent;
+          }
+          .border-white\/30 {
+            border-color: color-mix(in srgb, #fff 30%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-white) 30%,
+                transparent
+              );
+            }
+          }
+          .border-white\/40 {
+            border-color: color-mix(in srgb, #fff 40%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              border-color: color-mix(
+                in oklab,
+                var(--color-white) 40%,
+                transparent
+              );
+            }
+          }
+          .bg-accent {
+            background-color: var(--color-accent);
+          }
+          .bg-accent\/10 {
+            background-color: color-mix(in srgb, #ffb224 10%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-accent) 10%,
+                transparent
+              );
+            }
+          }
+          .bg-background {
+            background-color: var(--color-background);
+          }
+          .bg-black\/60 {
+            background-color: color-mix(in srgb, #000 60%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-black) 60%,
+                transparent
+              );
+            }
+          }
+          .bg-border {
+            background-color: var(--color-border);
+          }
+          .bg-cyan {
+            background-color: var(--color-cyan);
+          }
+          .bg-cyan\/5 {
+            background-color: color-mix(in srgb, #22d3ee 5%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-cyan) 5%,
+                transparent
+              );
+            }
+          }
+          .bg-cyan\/10 {
+            background-color: color-mix(in srgb, #22d3ee 10%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-cyan) 10%,
+                transparent
+              );
+            }
+          }
+          .bg-danger {
+            background-color: var(--color-danger);
+          }
+          .bg-danger-soft {
+            background-color: var(--color-danger-soft);
+          }
+          .bg-danger\/5 {
+            background-color: color-mix(in srgb, #ef4444 5%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-danger) 5%,
+                transparent
+              );
+            }
+          }
+          .bg-danger\/10 {
+            background-color: color-mix(in srgb, #ef4444 10%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-danger) 10%,
+                transparent
+              );
+            }
+          }
+          .bg-emerald {
+            background-color: var(--color-emerald);
+          }
+          .bg-emerald-soft {
+            background-color: var(--color-emerald-soft);
+          }
+          .bg-emerald\/15 {
+            background-color: color-mix(in srgb, #10b981 15%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-emerald) 15%,
+                transparent
+              );
+            }
+          }
+          .bg-foreground {
+            background-color: var(--color-foreground);
+          }
+          .bg-input {
+            background-color: var(--color-input);
+          }
+          .bg-input\/50 {
+            background-color: color-mix(in srgb, #0f1815 50%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-input) 50%,
+                transparent
+              );
+            }
+          }
+          .bg-muted {
+            background-color: var(--color-muted);
+          }
+          .bg-muted-foreground {
+            background-color: var(--color-muted-foreground);
+          }
+          .bg-primary {
+            background-color: var(--color-primary);
+          }
+          .bg-primary\/10 {
+            background-color: color-mix(in srgb, #c8f04a 10%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-primary) 10%,
+                transparent
+              );
+            }
+          }
+          .bg-slate {
+            background-color: var(--color-slate);
+          }
+          .bg-surface {
+            background-color: var(--color-surface);
+          }
+          .bg-surface\/90 {
+            background-color: color-mix(in srgb, #0d1412 90%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-surface) 90%,
+                transparent
+              );
+            }
+          }
+          .bg-surface\/95 {
+            background-color: color-mix(in srgb, #0d1412 95%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              background-color: color-mix(
+                in oklab,
+                var(--color-surface) 95%,
+                transparent
+              );
+            }
+          }
+          .bg-surface2 {
+            background-color: var(--color-surface2);
+          }
+          .bg-transparent {
+            background-color: transparent;
+          }
+          .bg-violet {
+            background-color: var(--color-violet);
+          }
+          .bg-white {
+            background-color: var(--color-white);
+          }
+          .p-2\.5 {
+            padding: calc(var(--spacing) * 2.5);
+          }
+          .p-3 {
+            padding: calc(var(--spacing) * 3);
+          }
+          .p-4 {
+            padding: calc(var(--spacing) * 4);
+          }
+          .p-8 {
+            padding: calc(var(--spacing) * 8);
+          }
+          .px-0\.5 {
+            padding-inline: calc(var(--spacing) * 0.5);
+          }
+          .px-1 {
+            padding-inline: var(--spacing);
+          }
+          .px-1\.5 {
+            padding-inline: calc(var(--spacing) * 1.5);
+          }
+          .px-2 {
+            padding-inline: calc(var(--spacing) * 2);
+          }
+          .px-2\.5 {
+            padding-inline: calc(var(--spacing) * 2.5);
+          }
+          .px-3 {
+            padding-inline: calc(var(--spacing) * 3);
+          }
+          .px-4 {
+            padding-inline: calc(var(--spacing) * 4);
+          }
+          .px-5 {
+            padding-inline: calc(var(--spacing) * 5);
+          }
+          .px-6 {
+            padding-inline: calc(var(--spacing) * 6);
+          }
+          .px-7 {
+            padding-inline: calc(var(--spacing) * 7);
+          }
+          .px-8 {
+            padding-inline: calc(var(--spacing) * 8);
+          }
+          .px-10 {
+            padding-inline: calc(var(--spacing) * 10);
+          }
+          .py-0\.5 {
+            padding-block: calc(var(--spacing) * 0.5);
+          }
+          .py-1 {
+            padding-block: var(--spacing);
+          }
+          .py-1\.5 {
+            padding-block: calc(var(--spacing) * 1.5);
+          }
+          .py-2 {
+            padding-block: calc(var(--spacing) * 2);
+          }
+          .py-2\.5 {
+            padding-block: calc(var(--spacing) * 2.5);
+          }
+          .py-3 {
+            padding-block: calc(var(--spacing) * 3);
+          }
+          .py-4 {
+            padding-block: calc(var(--spacing) * 4);
+          }
+          .py-5 {
+            padding-block: calc(var(--spacing) * 5);
+          }
+          .pt-3 {
+            padding-top: calc(var(--spacing) * 3);
+          }
+          .pt-4 {
+            padding-top: calc(var(--spacing) * 4);
+          }
+          .pt-6 {
+            padding-top: calc(var(--spacing) * 6);
+          }
+          .pt-8 {
+            padding-top: calc(var(--spacing) * 8);
+          }
+          .pt-9 {
+            padding-top: calc(var(--spacing) * 9);
+          }
+          .pr-3 {
+            padding-right: calc(var(--spacing) * 3);
+          }
+          .pr-5 {
+            padding-right: calc(var(--spacing) * 5);
+          }
+          .pb-0 {
+            padding-bottom: 0px;
+          }
+          .pb-3 {
+            padding-bottom: calc(var(--spacing) * 3);
+          }
+          .pb-4 {
+            padding-bottom: calc(var(--spacing) * 4);
+          }
+          .pb-5 {
+            padding-bottom: calc(var(--spacing) * 5);
+          }
+          .pb-8 {
+            padding-bottom: calc(var(--spacing) * 8);
+          }
+          .pl-2 {
+            padding-left: calc(var(--spacing) * 2);
+          }
+          .text-center {
+            text-align: center;
+          }
+          .text-left {
+            text-align: left;
+          }
+          .font-body {
+            font-family: var(--font-body);
+          }
+          .font-headings {
+            font-family: var(--font-headings);
+          }
+          .font-mono {
+            font-family: var(--font-mono);
+          }
+          .text-base {
+            font-size: var(--text-base);
+            line-height: var(--tw-leading, var(--text-base--line-height));
+          }
+          .text-sm {
+            font-size: var(--text-sm);
+            line-height: var(--tw-leading, var(--text-sm--line-height));
+          }
+          .text-xl {
+            font-size: var(--text-xl);
+            line-height: var(--tw-leading, var(--text-xl--line-height));
+          }
+          .text-xs {
+            font-size: var(--text-xs);
+            line-height: var(--tw-leading, var(--text-xs--line-height));
+          }
+          .text-\[10px\] {
+            font-size: 10px;
+          }
+          .text-\[11px\] {
+            font-size: 11px;
+          }
+          .text-\[12px\] {
+            font-size: 12px;
+          }
+          .leading-\[1\.05\] {
+            --tw-leading: 1.05;
+            line-height: 1.05;
+          }
+          .leading-relaxed {
+            --tw-leading: var(--leading-relaxed);
+            line-height: var(--leading-relaxed);
+          }
+          .leading-snug {
+            --tw-leading: var(--leading-snug);
+            line-height: var(--leading-snug);
+          }
+          .leading-tight {
+            --tw-leading: var(--leading-tight);
+            line-height: var(--leading-tight);
+          }
+          .font-bold {
+            --tw-font-weight: var(--font-weight-bold);
+            font-weight: var(--font-weight-bold);
+          }
+          .font-medium {
+            --tw-font-weight: var(--font-weight-medium);
+            font-weight: var(--font-weight-medium);
+          }
+          .font-normal {
+            --tw-font-weight: var(--font-weight-normal);
+            font-weight: var(--font-weight-normal);
+          }
+          .tracking-\[0\.2em\] {
+            --tw-tracking: 0.2em;
+            letter-spacing: 0.2em;
+          }
+          .tracking-\[0\.18em\] {
+            --tw-tracking: 0.18em;
+            letter-spacing: 0.18em;
+          }
+          .tracking-\[0\.25em\] {
+            --tw-tracking: 0.25em;
+            letter-spacing: 0.25em;
+          }
+          .tracking-wide {
+            --tw-tracking: var(--tracking-wide);
+            letter-spacing: var(--tracking-wide);
+          }
+          .tracking-wider {
+            --tw-tracking: var(--tracking-wider);
+            letter-spacing: var(--tracking-wider);
+          }
+          .tracking-widest {
+            --tw-tracking: var(--tracking-widest);
+            letter-spacing: var(--tracking-widest);
+          }
+          .whitespace-nowrap {
+            white-space: nowrap;
+          }
+          .text-accent {
+            color: var(--color-accent);
+          }
+          .text-accent2 {
+            color: var(--color-accent2);
+          }
+          .text-background {
+            color: var(--color-background);
+          }
+          .text-black {
+            color: var(--color-black);
+          }
+          .text-cyan {
+            color: var(--color-cyan);
+          }
+          .text-danger {
+            color: var(--color-danger);
+          }
+          .text-danger\/70 {
+            color: color-mix(in srgb, #ef4444 70%, transparent);
+            @supports (color: color-mix(in lab, red, red)) {
+              color: color-mix(in oklab, var(--color-danger) 70%, transparent);
+            }
+          }
+          .text-emerald {
+            color: var(--color-emerald);
+          }
+          .text-foreground {
+            color: var(--color-foreground);
+          }
+          .text-muted-foreground {
+            color: var(--color-muted-foreground);
+          }
+          .text-primary {
+            color: var(--color-primary);
+          }
+          .text-primary-foreground {
+            color: var(--color-primary-foreground);
+          }
+          .text-violet {
+            color: var(--color-violet);
+          }
+          .text-white {
+            color: var(--color-white);
+          }
+          .opacity-40 {
+            opacity: 40%;
+          }
+          .opacity-60 {
+            opacity: 60%;
+          }
+          .opacity-100 {
+            opacity: 100%;
+          }
+          .opacity-\[0\.12\] {
+            opacity: 0.12;
+          }
+          @media (width >= 48rem) {
+            .md\:flex {
+              display: flex;
+            }
+          }
+          @media (width >= 64rem) {
+            .lg\:flex {
+              display: flex;
+            }
+          }
+        }
+        @property --tw-translate-x {
+          syntax: "*";
+          inherits: false;
+          initial-value: 0;
+        }
+        @property --tw-translate-y {
+          syntax: "*";
+          inherits: false;
+          initial-value: 0;
+        }
+        @property --tw-translate-z {
+          syntax: "*";
+          inherits: false;
+          initial-value: 0;
+        }
+        @property --tw-border-style {
+          syntax: "*";
+          inherits: false;
+          initial-value: solid;
+        }
+        @property --tw-leading {
+          syntax: "*";
+          inherits: false;
+        }
+        @property --tw-font-weight {
+          syntax: "*";
+          inherits: false;
+        }
+        @property --tw-tracking {
+          syntax: "*";
+          inherits: false;
+        }
+        @layer properties {
+          @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or
+            ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
+            *,
+            ::before,
+            ::after,
+            ::backdrop {
+              --tw-translate-x: 0;
+              --tw-translate-y: 0;
+              --tw-translate-z: 0;
+              --tw-border-style: solid;
+              --tw-leading: initial;
+              --tw-font-weight: initial;
+              --tw-tracking: initial;
+            }
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <div
+        class="relative bg-background text-foreground font-body overflow-hidden"
+        style="width: 1440px; min-height: 860px"
+        data-component="@screens/BienvenidaEscenario.jsx"
+      >
+        <div
+          class="absolute inset-0 overflow-hidden pointer-events-none"
+          data-component="@components/TacticalBackground.jsx"
+        >
+          <div
+            class="absolute inset-0"
+            style="
+              background:
+                radial-gradient(
+                  900px 480px at 50% 38%,
+                  rgba(200, 240, 74, 0.1),
+                  transparent 65%
+                ),
+                radial-gradient(
+                  1200px 700px at 50% 110%,
+                  rgba(94, 234, 212, 0.08),
+                  transparent 60%
+                ),
+                radial-gradient(
+                  closest-side at 50% 50%,
+                  #0d1714 0%,
+                  #070b0a 100%
+                );
+            "
+          ></div>
+          <div
+            class="absolute inset-0 opacity-100"
+            style="
+              background-image:
+                linear-gradient(rgba(120, 180, 150, 0.09) 1px, transparent 1px),
+                linear-gradient(
+                  90deg,
+                  rgba(120, 180, 150, 0.09) 1px,
+                  transparent 1px
+                ),
+                linear-gradient(rgba(120, 180, 150, 0.05) 1px, transparent 1px),
+                linear-gradient(
+                  90deg,
+                  rgba(120, 180, 150, 0.05) 1px,
+                  transparent 1px
+                );
+              background-size:
+                120px 120px,
+                120px 120px,
+                24px 24px,
+                24px 24px;
+              mask-image: radial-gradient(
+                900px 620px at 50% 45%,
+                black 55%,
+                transparent 100%
+              );
+              -webkit-mask-image: radial-gradient(
+                900px 620px at 50% 45%,
+                black 55%,
+                transparent 100%
+              );
+            "
+          ></div>
+          <svg
+            viewBox="0 0 1440 860"
+            class="absolute inset-0 w-full h-full opacity-60"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <g stroke="#2a4a3f" stroke-opacity="0.55" stroke-width="1">
+              <path
+                d="M0 620 L240 520 L430 560 L640 380 L880 420 L1100 300 L1440 360"
+                stroke-dasharray="3 6"
+              ></path>
+              <path d="M120 0 L240 520 L180 860" stroke-opacity="0.35"></path>
+              <path d="M640 380 L560 860" stroke-opacity="0.35"></path>
+              <path d="M880 420 L980 860" stroke-opacity="0.35"></path>
+              <path d="M1100 300 L1150 0" stroke-opacity="0.35"></path>
+              <path d="M0 220 L430 560 L520 860" stroke-opacity="0.25"></path>
+              <path
+                d="M1440 620 L1100 300 L880 420"
+                stroke-opacity="0.4"
+              ></path>
+            </g>
+            <g fill="#0d1412" stroke="#3e6b5c" stroke-width="1.2">
+              <circle cx="240" cy="520" r="7"></circle>
+              <circle cx="430" cy="560" r="5"></circle>
+              <circle cx="640" cy="380" r="7"></circle>
+              <circle cx="880" cy="420" r="6"></circle>
+              <circle cx="1100" cy="300" r="7"></circle>
+            </g>
+            <g fill="#c8f04a">
+              <circle cx="240" cy="520" r="2.5"></circle>
+              <circle cx="640" cy="380" r="2.5"></circle>
+              <circle cx="1100" cy="300" r="2.5"></circle>
+            </g>
+            <g fill="#5eead4" opacity="0.9">
+              <circle cx="430" cy="560" r="1.8"></circle>
+              <circle cx="880" cy="420" r="1.8"></circle>
+            </g>
+            <g
+              font-family="monospace"
+              font-size="11"
+              fill="#3f5a51"
+              letter-spacing="1"
+            >
+              <text x="36" y="80">+04.120 / -75.210</text>
+              <text x="1240" y="80">SEC-07 // GE·GM</text>
+              <text x="36" y="810">LAT 05.068 · LON -75.517</text>
+              <text x="1220" y="810">ZULU 04:30:12</text>
+            </g>
+          </svg>
+          <div
+            class="absolute inset-x-0 top-0 h-[220px] opacity-[0.12]"
+            style="
+              background: linear-gradient(
+                to bottom,
+                rgba(200, 240, 74, 0.35),
+                transparent
+              );
+            "
+          ></div>
+        </div>
+        <div
+          class="relative z-10 flex items-center justify-between px-10 pt-6"
+          data-component="@components/CommandTopBar.jsx"
+        >
+          <div class="flex items-center gap-3">
+            <div
+              class="w-9 h-9 rounded-md bg-primary flex items-center justify-center"
+            >
+              <span
+                class="text-primary-foreground"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                  width: 18px;
+                  height: 18px;
+                "
+                data-icon="shield"
+                data-component="@globalComponents/Icon.jsx"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18px"
+                  height="18px"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.6666666666666665"
+                    d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+                  ></path></svg
+              ></span>
+            </div>
+            <div class="leading-tight">
+              <div
+                class="font-headings font-bold text-foreground text-sm tracking-wide"
+              >
+                COMANDO CENTRAL // OP. TARDO
+              </div>
+              <div
+                class="text-muted-foreground text-xs font-mono tracking-widest"
+              >
+                GE-04 · GM-09 · ENLACE ACTIVO
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div
+              class="hidden md:flex items-center gap-2 border border-border bg-surface rounded-full px-4 py-1.5"
+            >
+              <span class="w-2 h-2 rounded-full bg-primary"></span
+              ><span
+                class="text-xs font-mono tracking-widest text-muted-foreground"
+                >MODO SIMULACIÓN</span
+              >
+            </div>
+            <div
+              class="flex items-center gap-2 border border-border bg-surface rounded-full px-4 py-1.5"
+            >
+              <span
+                class="text-primary"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                  width: 14px;
+                  height: 14px;
+                "
+                data-icon="radio-tower"
+                data-component="@globalComponents/Icon.jsx"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14px"
+                  height="14px"
+                  viewBox="0 0 24 24"
+                >
+                  <g
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="3.4285714285714284"
+                  >
+                    <path
+                      d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9m2.9 2.8a6.14 6.14 0 0 0-.8 7.5"
+                    ></path>
+                    <circle cx="12" cy="9" r="2"></circle>
+                    <path
+                      d="M16.2 4.8c2 2 2.26 5.11.8 7.47M19.1 1.9a9.96 9.96 0 0 1 0 14.1m-9.6 2h5M8 22l4-11l4 11"
+                    ></path>
+                  </g></svg></span
+              ><span class="text-xs font-mono tracking-widest text-foreground"
+                >MANIZALES · CO</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="relative z-10 flex flex-col items-center px-10 pb-8 pt-8">
+          <div
+            class="flex items-center gap-3 border border-line bg-surface/90 rounded-full pl-2 pr-5 py-1.5"
+          >
+            <span
+              class="bg-primary text-primary-foreground text-xs font-bold font-mono tracking-widest rounded-full px-3 py-1"
+              ><span data-file="/screens/BienvenidaEscenario.jsx" data-idx="0"
+                >FASE 01</span
+              ></span
+            ><span
+              class="text-xs font-mono tracking-[0.18em] text-muted-foreground"
+              ><span data-file="/screens/BienvenidaEscenario.jsx" data-idx="1"
+                >PROYECTO ESTRUCTURAS DE DATOS • UNIVERSIDAD DE CALDAS</span
+              ></span
+            ><span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+          </div>
+          <div
+            class="mt-6 w-[860px] bg-surface border border-border rounded-xl overflow-hidden"
+          >
+            <div
+              class="flex items-center justify-between px-7 py-3 border-b border-border bg-surface2"
+            >
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-danger"></span
+                ><span class="w-2.5 h-2.5 rounded-full bg-accent"></span
+                ><span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+              </div>
+              <div
+                class="text-xs font-mono tracking-widest text-muted-foreground"
+              >
+                <span data-file="/screens/BienvenidaEscenario.jsx" data-idx="2"
+                  >CENTRO DE MANDO — CANAL SEGURO // 256-BIT</span
+                >
+              </div>
+              <div
+                class="flex items-center gap-2 text-xs font-mono text-muted-foreground"
+              >
+                <span
+                  class=""
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    width: 12px;
+                    height: 12px;
+                  "
+                  data-icon="lock"
+                  data-component="@globalComponents/Icon.jsx"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="12px"
+                    height="12px"
+                    viewBox="0 0 24 24"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="4"
+                    >
+                      <rect
+                        width="18"
+                        height="11"
+                        x="3"
+                        y="11"
+                        rx="2"
+                        ry="2"
+                      ></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </g></svg></span
+                ><span data-file="/screens/BienvenidaEscenario.jsx" data-idx="3"
+                  >CLASIFICADO</span
+                >
+              </div>
+            </div>
+            <div class="px-10 pt-9 pb-8 text-center">
+              <div class="flex items-center justify-center gap-2 text-accent2">
+                <span
+                  class=""
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    width: 15px;
+                    height: 15px;
+                  "
+                  data-icon="crosshair"
+                  data-component="@globalComponents/Icon.jsx"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="15px"
+                    height="15px"
+                    viewBox="0 0 24 24"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="3.2"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M22 12h-4M6 12H2m10-6V2m0 20v-4"></path>
+                    </g></svg></span
+                ><span class="text-xs font-mono tracking-[0.25em]"
+                  ><span
+                    data-file="/screens/BienvenidaEscenario.jsx"
+                    data-idx="4"
+                    >OPERACIÓN CONJUNTA G_E × G_M</span
+                  ></span
+                ><span
+                  class=""
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    width: 15px;
+                    height: 15px;
+                  "
+                  data-icon="crosshair"
+                  data-component="@globalComponents/Icon.jsx"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="15px"
+                    height="15px"
+                    viewBox="0 0 24 24"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="3.2"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M22 12h-4M6 12H2m10-6V2m0 20v-4"></path>
+                    </g></svg
+                ></span>
+              </div>
+              <h1
+                class="font-headings font-bold text-foreground leading-[1.05] mt-4"
+                style="font-size: 54px"
+              >
+                <span data-file="/screens/BienvenidaEscenario.jsx" data-idx="5"
+                  >La Derrota del Dictador</span
+                ><br /><span class="text-primary"
+                  ><span
+                    data-file="/screens/BienvenidaEscenario.jsx"
+                    data-idx="6"
+                    >General P. Tardo</span
+                  ></span
+                >
+              </h1>
+              <p
+                class="text-muted-foreground text-base mt-4 max-w-[620px] mx-auto leading-relaxed"
+              >
+                <span data-file="/screens/BienvenidaEscenario.jsx" data-idx="7"
+                  >Sistema de simulación táctica sobre grafos acoplados (G_E y
+                  G_M) — Comandantes General Floyd, Coronel Warshall y Mayor
+                  Kruskal</span
+                >
+              </p>
+              <div class="mt-7 flex flex-col items-center">
+                <button
+                  class="flex items-center gap-3 bg-primary text-primary-foreground rounded-lg px-10 py-4 font-bold text-base"
+                  type="button"
+                  data-media-type="banani-button"
+                >
+                  <span
+                    class=""
+                    style="
+                      display: inline-flex;
+                      align-items: center;
+                      justify-content: center;
+                      flex-shrink: 0;
+                      width: 20px;
+                      height: 20px;
+                    "
+                    data-icon="folder-open"
+                    data-component="@globalComponents/Icon.jsx"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20px"
+                      height="20px"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2.4"
+                        d="m6 14l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
+                      ></path></svg></span
+                  ><span
+                    data-file="/screens/BienvenidaEscenario.jsx"
+                    data-idx="8"
+                    >Seleccionar Escenario JSON</span
+                  >
+                </button>
+                <div
+                  class="mt-3 flex items-center gap-2 text-muted-foreground text-xs font-mono tracking-wider"
+                >
+                  <span
+                    class=""
+                    style="
+                      display: inline-flex;
+                      align-items: center;
+                      justify-content: center;
+                      flex-shrink: 0;
+                      width: 13px;
+                      height: 13px;
+                    "
+                    data-icon="mouse-pointer-click"
+                    data-component="@globalComponents/Icon.jsx"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="13px"
+                      height="13px"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="3.6923076923076925"
+                        d="M14 4.1L12 6M5.1 8l-2.9-.8M6 12l-1.9 2M7.2 2.2L8 5.1m1.037 4.59a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"
+                      ></path></svg></span
+                  ><span
+                    ><span
+                      data-file="/screens/BienvenidaEscenario.jsx"
+                      data-idx="9"
+                      >Abre el explorador de archivos nativo — sin rutas
+                      predefinidas · .json · máx 5 MB</span
+                    ></span
+                  >
+                </div>
+              </div>
+              <div class="flex items-center gap-4 mt-8 mb-5">
+                <div class="h-px flex-1 bg-border"></div>
+                <span
+                  class="text-xs font-mono tracking-[0.2em] text-muted-foreground"
+                  ><span
+                    data-file="/screens/BienvenidaEscenario.jsx"
+                    data-idx="10"
+                    >CAPACIDADES DEL SISTEMA</span
+                  ></span
+                >
+                <div class="h-px flex-1 bg-border"></div>
+              </div>
+              <div class="flex gap-3 text-left">
+                <div
+                  class="flex items-center gap-3 bg-surface2 border border-border rounded-lg px-4 py-3 min-w-0 flex-1"
+                  data-component="@components/FeaturePill.jsx"
+                >
+                  <div
+                    class="w-8 h-8 rounded-md bg-muted border border-line flex items-center justify-center shrink-0"
+                  >
+                    <span
+                      class="text-primary"
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-shrink: 0;
+                        width: 16px;
+                        height: 16px;
+                      "
+                      data-icon="network"
+                      data-component="@globalComponents/Icon.jsx"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16px"
+                        height="16px"
+                        viewBox="0 0 24 24"
+                      >
+                        <g
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="3"
+                        >
+                          <rect
+                            width="6"
+                            height="6"
+                            x="16"
+                            y="16"
+                            rx="1"
+                          ></rect>
+                          <rect width="6" height="6" x="2" y="16" rx="1"></rect>
+                          <rect width="6" height="6" x="9" y="2" rx="1"></rect>
+                          <path
+                            d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3m-7-4V8"
+                          ></path>
+                        </g></svg
+                    ></span>
+                  </div>
+                  <div class="leading-tight min-w-0">
+                    <div class="text-foreground text-sm font-medium truncate">
+                      <span
+                        data-file="/screens/BienvenidaEscenario.jsx"
+                        data-idx="11"
+                        >Árbol de Expansión Mínima (Prim)</span
+                      >
+                    </div>
+                    <div
+                      class="text-muted-foreground text-xs font-mono tracking-wider"
+                    >
+                      <span
+                        data-file="/screens/BienvenidaEscenario.jsx"
+                        data-idx="12"
+                        >MST · RED G_E · COSTO ÓPTIMO</span
+                      >
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center gap-3 bg-surface2 border border-border rounded-lg px-4 py-3 min-w-0 flex-1"
+                  data-component="@components/FeaturePill.jsx"
+                >
+                  <div
+                    class="w-8 h-8 rounded-md bg-muted border border-line flex items-center justify-center shrink-0"
+                  >
+                    <span
+                      class="text-primary"
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-shrink: 0;
+                        width: 16px;
+                        height: 16px;
+                      "
+                      data-icon="route"
+                      data-component="@globalComponents/Icon.jsx"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16px"
+                        height="16px"
+                        viewBox="0 0 24 24"
+                      >
+                        <g
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="3"
+                        >
+                          <path
+                            d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"
+                          ></path>
+                          <circle cx="18" cy="19" r="3"></circle>
+                          <circle cx="6" cy="5" r="3"></circle>
+                        </g></svg
+                    ></span>
+                  </div>
+                  <div class="leading-tight min-w-0">
+                    <div class="text-foreground text-sm font-medium truncate">
+                      <span
+                        data-file="/screens/BienvenidaEscenario.jsx"
+                        data-idx="13"
+                        >Rutas Reactivas y Peligro (Dijkstra)</span
+                      >
+                    </div>
+                    <div
+                      class="text-muted-foreground text-xs font-mono tracking-wider"
+                    >
+                      <span
+                        data-file="/screens/BienvenidaEscenario.jsx"
+                        data-idx="14"
+                        >EVASIÓN · RE-CÁLCULO EN VIVO</span
+                      >
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center gap-3 bg-surface2 border border-border rounded-lg px-4 py-3 min-w-0 flex-1"
+                  data-component="@components/FeaturePill.jsx"
+                >
+                  <div
+                    class="w-8 h-8 rounded-md bg-muted border border-line flex items-center justify-center shrink-0"
+                  >
+                    <span
+                      class="text-primary"
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-shrink: 0;
+                        width: 16px;
+                        height: 16px;
+                      "
+                      data-icon="plane"
+                      data-component="@globalComponents/Icon.jsx"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16px"
+                        height="16px"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="3"
+                          d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8L4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1l3 2l2 3l1-1v-3l3-2l3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2"
+                        ></path></svg
+                    ></span>
+                  </div>
+                  <div class="leading-tight min-w-0">
+                    <div class="text-foreground text-sm font-medium truncate">
+                      <span
+                        data-file="/screens/BienvenidaEscenario.jsx"
+                        data-idx="15"
+                        >Puentes Dinámicos y Transporte Aéreo</span
+                      >
+                    </div>
+                    <div
+                      class="text-muted-foreground text-xs font-mono tracking-wider"
+                    >
+                      <span
+                        data-file="/screens/BienvenidaEscenario.jsx"
+                        data-idx="16"
+                        >WARSHALL + KRUSKAL · G_M</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-5">
+                <div
+                  class="flex items-start gap-3 bg-danger-soft border border-danger/40 rounded-lg px-4 py-3 text-left"
+                  data-component="@components/ValidationBanner.jsx"
+                >
+                  <div
+                    class="w-8 h-8 rounded-md bg-danger flex items-center justify-center shrink-0 mt-0.5"
+                  >
+                    <span
+                      class="text-white"
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-shrink: 0;
+                        width: 16px;
+                        height: 16px;
+                      "
+                      data-icon="triangle-alert"
+                      data-component="@globalComponents/Icon.jsx"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16px"
+                        height="16px"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="3"
+                          d="m21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4m0 4h.01"
+                        ></path></svg
+                    ></span>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="text-danger text-xs font-mono font-bold tracking-widest"
+                        >VALIDACIÓN · JSON</span
+                      ><span class="text-xs font-mono text-danger/70"
+                        >ERR_GM_004</span
+                      >
+                    </div>
+                    <p class="text-foreground text-sm mt-1 leading-snug">
+                      <span
+                        data-file="/screens/BienvenidaEscenario.jsx"
+                        data-idx="17"
+                        >Error de validación en escenario: El grafo del
+                        laberinto (G_M) no tiene camino inicial válido entre
+                        ENTRY y EXIT.</span
+                      >
+                    </p>
+                  </div>
+                  <button
+                    class="w-7 h-7 rounded-md border border-danger/30 flex items-center justify-center shrink-0"
+                    type="button"
+                    data-media-type="banani-button"
+                  >
+                    <span
+                      class="text-danger"
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        flex-shrink: 0;
+                        width: 14px;
+                        height: 14px;
+                      "
+                      data-icon="x"
+                      data-component="@globalComponents/Icon.jsx"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="14px"
+                        height="14px"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="3.4285714285714284"
+                          d="M18 6L6 18M6 6l12 12"
+                        ></path></svg
+                    ></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div
+              class="flex items-center justify-between px-7 py-3 border-t border-border bg-input"
+            >
+              <div
+                class="flex items-center gap-5 text-xs font-mono text-muted-foreground"
+              >
+                <span class="flex items-center gap-1.5"
+                  ><span
+                    class="text-primary"
+                    style="
+                      display: inline-flex;
+                      align-items: center;
+                      justify-content: center;
+                      flex-shrink: 0;
+                      width: 13px;
+                      height: 13px;
+                    "
+                    data-icon="file-json"
+                    data-component="@globalComponents/Icon.jsx"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="13px"
+                      height="13px"
+                      viewBox="0 0 24 24"
+                    >
+                      <g
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="3.6923076923076925"
+                      >
+                        <path
+                          d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"
+                        ></path>
+                        <path
+                          d="M14 2v4a2 2 0 0 0 2 2h4m-10 4a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1a1 1 0 0 1 1 1v1a1 1 0 0 0 1 1m4 0a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1a1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"
+                        ></path>
+                      </g></svg
+                  ></span>
+                  <span
+                    data-file="/screens/BienvenidaEscenario.jsx"
+                    data-idx="18"
+                    >escenario_ejemplo.json</span
+                  ></span
+                ><span class="flex items-center gap-1.5"
+                  ><span
+                    class=""
+                    style="
+                      display: inline-flex;
+                      align-items: center;
+                      justify-content: center;
+                      flex-shrink: 0;
+                      width: 13px;
+                      height: 13px;
+                    "
+                    data-icon="git-fork"
+                    data-component="@globalComponents/Icon.jsx"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="13px"
+                      height="13px"
+                      viewBox="0 0 24 24"
+                    >
+                      <g
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="3.6923076923076925"
+                      >
+                        <circle cx="12" cy="18" r="3"></circle>
+                        <circle cx="6" cy="6" r="3"></circle>
+                        <circle cx="18" cy="6" r="3"></circle>
+                        <path
+                          d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9m6 3v3"
+                        ></path>
+                      </g></svg
+                  ></span>
+                  <span
+                    data-file="/screens/BienvenidaEscenario.jsx"
+                    data-idx="19"
+                    >Nodos: 24 · Aristas: 38</span
+                  ></span
+                >
+              </div>
+              <div
+                class="flex items-center gap-2 text-xs font-mono text-muted-foreground"
+              >
+                <span
+                  class="text-accent2"
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex-shrink: 0;
+                    width: 13px;
+                    height: 13px;
+                  "
+                  data-icon="circle-check"
+                  data-component="@globalComponents/Icon.jsx"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="13px"
+                    height="13px"
+                    viewBox="0 0 24 24"
+                  >
+                    <g
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="3.6923076923076925"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="m16 9l-5.5 5.5L8 12"></path>
+                    </g></svg></span
+                ><span
+                  data-file="/screens/BienvenidaEscenario.jsx"
+                  data-idx="20"
+                  >Validador de esquema activo</span
+                >
+              </div>
+            </div>
+          </div>
+          <div
+            class="mt-5 flex items-center gap-6 text-xs font-mono tracking-widest text-muted-foreground"
+          >
+            <span class="flex items-center gap-2"
+              ><span
+                class=""
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                  width: 13px;
+                  height: 13px;
+                "
+                data-icon="users"
+                data-component="@globalComponents/Icon.jsx"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="13px"
+                  height="13px"
+                  viewBox="0 0 24 24"
+                >
+                  <g
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="3.6923076923076925"
+                  >
+                    <path
+                      d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87"
+                    ></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                  </g></svg
+              ></span>
+              <span data-file="/screens/BienvenidaEscenario.jsx" data-idx="21"
+                >3 COMANDANTES EN LÍNEA</span
+              ></span
+            ><span class="w-1 h-1 rounded-full bg-border"></span
+            ><span
+              ><span data-file="/screens/BienvenidaEscenario.jsx" data-idx="22"
+                >TURNO 00 · EN ESPERA DE ESCENARIO</span
+              ></span
+            ><span class="w-1 h-1 rounded-full bg-border"></span
+            ><span class="flex items-center gap-2 text-primary"
+              ><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              <span data-file="/screens/BienvenidaEscenario.jsx" data-idx="23"
+                >SISTEMAS NOMINALES</span
+              ></span
+            >
+          </div>
+        </div>
+      </div>
+    </body>
+  </html>
+  <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
+</div>
