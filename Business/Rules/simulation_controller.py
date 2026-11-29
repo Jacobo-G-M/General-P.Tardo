@@ -74,6 +74,8 @@ class SimulationController:
         self.action_log = []
         self.soldier_counter = 0
         self.transport_counter = 0
+        self._planning_summary: Dict[str, Any] = {}
+        self._last_logged_convoy_path: List[str] = []
 
     @property
     def logical_clock(self) -> float:
@@ -289,6 +291,107 @@ class SimulationController:
             raise ValueError("transport_counter must be a non-negative integer.")
         self._transport_counter = value
 
+    @property
+    def planning_summary(self) -> Dict[str, Any]:
+        """Return a copy of the defense planning summary computed via MSTPlanner."""
+        return dict(self._planning_summary)
+
+    def _update_maze_weights(self) -> None:
+        """Recalculate all maze corridor weights using active towers."""
+        active_towers = self._elevated_graph.get_active_towers()
+        if hasattr(self._maze_graph, "update_all_corridor_weights"):
+            self._maze_graph.update_all_corridor_weights(
+                active_towers,
+                self._danger_calculator,
+                self._config.alpha,
+                self._config.beta,
+            )
+        elif hasattr(self._maze_graph, "update_all_edge_weights"):
+            self._maze_graph.update_all_edge_weights(
+                active_towers,
+                self._danger_calculator,
+                self._config.alpha,
+                self._config.beta,
+            )
+
+    def _resolve_exit_id(self) -> str:
+        """Retrieve the exit vertex ID from MazeGraph across method conventions."""
+        if hasattr(self._maze_graph, "exit_id") and isinstance(
+            self._maze_graph.exit_id, str
+        ):
+            return self._maze_graph.exit_id
+        if callable(getattr(self._maze_graph, "get_exit", None)):
+            return self._maze_graph.get_exit().get_id()
+        if callable(getattr(self._maze_graph, "get_exit_id", None)):
+            return self._maze_graph.get_exit_id()
+        raise AttributeError("MazeGraph does not expose exit_id or get_exit().")
+
+    def _collect_elevated_edges(self) -> List[Any]:
+        """Retrieve all edges registered in ElevatedGraph."""
+        if hasattr(self._elevated_graph, "edges_by_id") and isinstance(
+            self._elevated_graph.edges_by_id, dict
+        ):
+            return list(self._elevated_graph.edges_by_id.values())
+        if hasattr(self._elevated_graph, "get_all_edges"):
+            return list(self._elevated_graph.get_all_edges())
+        if hasattr(self._elevated_graph, "edges") and isinstance(
+            self._elevated_graph.edges, dict
+        ):
+            return list(self._elevated_graph.edges.values())
+        if hasattr(self._elevated_graph, "_edges_by_id") and isinstance(
+            self._elevated_graph._edges_by_id, dict
+        ):
+            return list(self._elevated_graph._edges_by_id.values())
+        return []
+
+    def preview_ground_route(
+        self,
+        src_id: str,
+        dst_id: str,
+        mode: str,
+    ) -> Tuple[List[str], float]:
+        """Return a read-only shortest ground route preview (path, total_time)."""
+        if self._path_finder is None:
+            return ([], float("inf"))
+        return self._path_finder.dijkstra_elevated(
+            self._elevated_graph, src_id, dst_id, mode
+        )
+
+    def preview_air_flight(
+        self,
+        src_id: str,
+        dst_id: str,
+    ) -> Tuple[float, float, int]:
+        """Return a read-only helicopter preview (distance, duration, fixed_cost)."""
+        src_v = self._elevated_graph.get_vertex(src_id)
+        dst_v = self._elevated_graph.get_vertex(dst_id)
+        if src_v is None or dst_v is None or src_id == dst_id:
+            return (float("inf"), float("inf"), self._config.helicopter_cost)
+        sx, sy = src_v.get_coords()
+        dx, dy = dst_v.get_coords()
+        dist = math.hypot(dx - sx, dy - sy)
+        duration = dist / self._config.helicopter_speed
+        return (dist, duration, self._config.helicopter_cost)
+
+    def get_convoy_route_info(self) -> Tuple[List[str], float]:
+        """Return the convoy's current planned path and cumulative dynamic weight."""
+        exit_id = self._resolve_exit_id()
+        planned = list(getattr(self._convoy, "planned_path", []))
+        if not planned and self._path_finder is not None:
+            curr_id = self._convoy.current_vertex_id
+            prev_id = getattr(self._convoy, "previous_vertex_id", None)
+            path, weight = self._path_finder.dijkstra_maze(
+                self._maze_graph, curr_id, exit_id, prev_id
+            )
+            return (list(path), float(weight))
+
+        total_weight = 0.0
+        for idx in range(len(planned) - 1):
+            corridor = self._maze_graph.get_edge(planned[idx], planned[idx + 1])
+            if corridor is not None:
+                total_weight += float(corridor.current_weight)
+        return (planned, total_weight)
+
     def initialize_defense_plan(self) -> None:
         """Build the reference MST, select optimal towers, promote them, and start RUNNING.
 
@@ -312,43 +415,59 @@ class SimulationController:
 
         base_id: str = base_vertex.get_id()
         self._mst_tree = self._mst_planner.build_mst(self._elevated_graph, base_id)
-        selected_towers: List[Any] = self._mst_planner.select_optimal_towers(
-            self._mst_tree,
-            self._maze_graph,
-            self._config.k_max_towers,
-            self._config.d0_reference_time,
-        )
+        if hasattr(self._mst_planner, "plan_defense_details"):
+            details = self._mst_planner.plan_defense_details(
+                self._mst_tree,
+                self._maze_graph,
+                self._config.k_max_towers,
+                self._config.d0_reference_time,
+            )
+            selected_towers: List[Any] = list(details.pop("selected_towers", []))
+            self._planning_summary = details
+        else:
+            selected_towers = self._mst_planner.select_optimal_towers(
+                self._mst_tree,
+                self._maze_graph,
+                self._config.k_max_towers,
+                self._config.d0_reference_time,
+            )
+            self._planning_summary = {}
 
         # Promote winning candidate vertices to Tower instances without altering graph edges.
         promoted_ids: List[str] = []
         for tower in selected_towers:
             tower_id: str = tower.get_id()
-            if hasattr(self._elevated_graph, "replace_vertex"):
+            if hasattr(self._elevated_graph, "promote_to_tower"):
+                self._elevated_graph.promote_to_tower(tower)
+            elif hasattr(self._elevated_graph, "replace_vertex"):
                 self._elevated_graph.replace_vertex(tower)
-            elif hasattr(self._elevated_graph, "vertices") and isinstance(
-                self._elevated_graph.vertices, dict
+            elif hasattr(self._elevated_graph, "_vertices_by_id") and isinstance(
+                self._elevated_graph._vertices_by_id, dict
             ):
-                self._elevated_graph.vertices[tower_id] = tower
-            elif hasattr(self._elevated_graph, "_vertices") and isinstance(
-                self._elevated_graph._vertices, dict
-            ):
-                self._elevated_graph._vertices[tower_id] = tower
+                self._elevated_graph._vertices_by_id[tower_id] = tower
             else:
                 self._elevated_graph.add_vertex(tower)
             promoted_ids.append(tower_id)
 
-        self._maze_graph.update_all_edge_weights(
-            self._elevated_graph.get_active_towers(),
-            self._danger_calculator,
-            self._config.alpha,
-            self._config.beta,
-        )
+        self._update_maze_weights()
 
         self._state = "RUNNING"
+        mst_w = self._planning_summary.get("mst_total_walk_time", 0.0)
+        cov_pct = self._planning_summary.get("coverage_ratio", 0.0) * 100.0
         self._action_log.append(
-            f"[t={self._logical_clock:.2f}s] Defense plan initialized. "
-            f"Promoted {len(promoted_ids)} tower(s): {promoted_ids}."
+            f"[t={self._logical_clock:.2f}s] Built reference MST T_E from base "
+            f"'{base_id}' (walk weight={mst_w:.2f}s). Selected {len(promoted_ids)}/"
+            f"{self._config.k_max_towers} tower(s): {promoted_ids} "
+            f"(corridor coverage={cov_pct:.1f}%)."
         )
+        for sel in self._planning_summary.get("selections", []):
+            self._action_log.append(
+                f"[t={self._logical_clock:.2f}s] Tower #{sel['iteration']} "
+                f"'{sel['tower_id']}' chosen with score S={sel['score']:.2f} "
+                f"(new coverage C={sel['marginal_coverage_length']:.1f}, "
+                f"tree distance D_T={sel['tree_distance']:.1f}s, "
+                f"watched={sel['newly_covered_corridors']})."
+            )
 
     def buy_soldier(self, specialty: str) -> Optional[Any]:
         """Purchase a soldier of the requested specialty and place them at the base.
@@ -394,11 +513,11 @@ class SimulationController:
 
         # Import concrete soldier subclasses dynamically from Member 2's models.
         if normalized == "INFANTRY":
-            from Models.infantry import Infantry as soldier_cls
+            from Models.Combat.infantry import Infantry as soldier_cls
         elif normalized == "SNIPER":
-            from Models.sniper import Sniper as soldier_cls
+            from Models.Combat.sniper import Sniper as soldier_cls
         else:
-            from Models.artillery import Artillery as soldier_cls
+            from Models.Combat.artillery import Artillery as soldier_cls
 
         if not self._budget.commit_expense(cost, from_reserved=False):
             return None
@@ -407,19 +526,11 @@ class SimulationController:
         soldier_id: str = f"{normalized.lower()}_{self._soldier_counter}"
         base_id: str = base_vertex.get_id()
 
-        try:
-            soldier: Any = soldier_cls(id=soldier_id, current_vertex_id=base_id)
-        except TypeError:
-            soldier = soldier_cls(soldier_id)
-            if hasattr(soldier, "set_current_vertex_id"):
-                soldier.set_current_vertex_id(base_id)
-            else:
-                soldier.current_vertex_id = base_id
-
-        if hasattr(soldier, "set_state"):
-            soldier.set_state("IDLE_AT_BASE")
-        else:
-            soldier.state = "IDLE_AT_BASE"
+        soldier: Any = soldier_cls(
+            soldier_id=soldier_id,
+            current_vertex_id=base_id,
+            state="IDLE_AT_BASE",
+        )
 
         base_vertex.add_soldier(soldier)
         self._soldiers_by_id[soldier_id] = soldier
@@ -552,16 +663,12 @@ class SimulationController:
 
         # Recalculate maze danger weights immediately if soldiers left an active tower.
         if hasattr(src_vertex, "get_active_soldiers"):
-            self._maze_graph.update_all_edge_weights(
-                self._elevated_graph.get_active_towers(),
-                self._danger_calculator,
-                self._config.alpha,
-                self._config.beta,
-            )
+            self._update_maze_weights()
 
         self._action_log.append(
             f"[t={self._logical_clock:.2f}s] Started ground transport '{op_id}' "
-            f"({mode}) for {soldier_ids} from '{src_id}' to '{dst_id}' via {path}."
+            f"({mode}) for {soldier_ids} from '{src_id}' to '{dst_id}' "
+            f"via {path} (ETA={cost:.2f}s)."
         )
         return True
 
@@ -682,17 +789,13 @@ class SimulationController:
         self._active_transports.append(helicopter)
 
         if hasattr(src_vertex, "get_active_soldiers"):
-            self._maze_graph.update_all_edge_weights(
-                self._elevated_graph.get_active_towers(),
-                self._danger_calculator,
-                self._config.alpha,
-                self._config.beta,
-            )
+            self._update_maze_weights()
 
         self._action_log.append(
             f"[t={self._logical_clock:.2f}s] Authorized helicopter flight '{op_id}' "
             f"for {soldier_ids} from '{src_id}' to '{dst_id}' "
-            f"(duration={flight_duration:.2f}s, uses_left={self._helicopter_uses_remaining})."
+            f"(duration={flight_duration:.2f}s, cost={self._config.helicopter_cost}, "
+            f"uses_left={self._helicopter_uses_remaining})."
         )
         return True
 
@@ -756,10 +859,16 @@ class SimulationController:
                 continue
 
             if transport.status == "HALTED":
+                halted_at = transport.halted_vertex_id
                 if transport.resume_if_connected(self._elevated_graph, self._path_finder):
                     resumed_count += 1
+                    self._action_log.append(
+                        f"[t={self._logical_clock:.2f}s] Ground transport "
+                        f"'{transport.operation_id}' resumed from '{halted_at}' "
+                        f"via restored route {transport.route_vertices}."
+                    )
             elif transport.status == "IN_TRANSIT":
-                route: List[str] = transport.route_vertices
+                route: List[str] = list(transport.route_vertices)
                 start_idx: int = (
                     transport.current_index
                     if transport.current_edge is None
@@ -778,11 +887,22 @@ class SimulationController:
                         self._elevated_graph, self._path_finder
                     ):
                         recalculated_count += 1
+                        self._action_log.append(
+                            f"[t={self._logical_clock:.2f}s] Ground transport "
+                            f"'{transport.operation_id}' recalculated route due to "
+                            f"bridge collapse: {route} -> {transport.route_vertices}."
+                        )
                     elif transport.current_edge is None and 0 <= transport.current_index < len(route):
-                        transport.halt_at_vertex(route[transport.current_index])
+                        halt_v = route[transport.current_index]
+                        transport.halt_at_vertex(halt_v)
+                        self._action_log.append(
+                            f"[t={self._logical_clock:.2f}s] Ground transport "
+                            f"'{transport.operation_id}' halted at '{halt_v}': "
+                            f"no traversable route to '{transport.destination_id}'."
+                        )
 
         self._action_log.append(
-            f"[t={self._logical_clock:.2f}s] Connectivity changed: "
+            f"[t={self._logical_clock:.2f}s] Connectivity update processed: "
             f"resumed={resumed_count}, recalculated={recalculated_count}."
         )
 
@@ -805,7 +925,7 @@ class SimulationController:
             )
             return "VICTORY_ELIMINATION"
 
-        exit_id: str = self._maze_graph.get_exit_id()
+        exit_id: str = self._resolve_exit_id()
         if self._convoy.has_reached_exit(exit_id):
             self._state = "DEFEAT"
             self._action_log.append(
@@ -862,23 +982,22 @@ class SimulationController:
         connectivity_changed: bool = False
 
         # Advance bridge reconstruction timers across the elevated graph.
-        if hasattr(self._elevated_graph, "get_all_edges"):
-            elevated_edges = list(self._elevated_graph.get_all_edges())
-        elif hasattr(self._elevated_graph, "edges") and isinstance(
-            self._elevated_graph.edges, dict
-        ):
-            elevated_edges = list(self._elevated_graph.edges.values())
-        elif hasattr(self._elevated_graph, "_edges") and isinstance(
-            self._elevated_graph._edges, dict
-        ):
-            elevated_edges = list(self._elevated_graph._edges.values())
-        else:
-            elevated_edges = []
-
+        elevated_edges = self._collect_elevated_edges()
         for edge in elevated_edges:
             if hasattr(edge, "update_reconstruction"):
                 if bool(edge.update_reconstruction(elapsed)):
                     connectivity_changed = True
+                    edge_id_str = (
+                        edge.get_id()
+                        if hasattr(edge, "get_id")
+                        else str(getattr(edge, "id", "bridge"))
+                    )
+                    max_res = getattr(edge, "max_resistance", "?")
+                    self._action_log.append(
+                        f"[t={self._logical_clock:.2f}s] Bridge '{edge_id_str}' "
+                        f"completed reconstruction (resistance restored to {max_res}/{max_res}) "
+                        f"and is enabled again."
+                    )
 
         # Process due scheduled events in chronological order.
         due_events = self._event_queue.pop_due_events(self._logical_clock)
@@ -889,6 +1008,8 @@ class SimulationController:
         remaining_transports: List[TransportOperation] = []
         for transport in self._active_transports:
             transport.update(elapsed, self._elevated_graph, self._path_finder)
+            for msg in getattr(transport, "step_events", []):
+                self._action_log.append(f"[t={self._logical_clock:.2f}s] {msg}")
             if isinstance(transport, GroundTransport) and transport.bridge_collapsed_flag:
                 connectivity_changed = True
             if transport.status not in ("COMPLETED", "CANCELLED"):
@@ -899,13 +1020,27 @@ class SimulationController:
             self.on_connectivity_changed()
 
         # Recalculate corridor danger weights and advance the enemy convoy.
-        self._maze_graph.update_all_edge_weights(
-            self._elevated_graph.get_active_towers(),
-            self._danger_calculator,
-            self._config.alpha,
-            self._config.beta,
-        )
+        self._update_maze_weights()
+        prev_convoy_vertex = self._convoy.current_vertex_id
         self._convoy.advance(elapsed, self._maze_graph, self._path_finder)
+        current_planned = list(getattr(self._convoy, "planned_path", []))
+        if current_planned and current_planned != self._last_logged_convoy_path:
+            _, route_weight = self.get_convoy_route_info()
+            if not self._last_logged_convoy_path:
+                self._action_log.append(
+                    f"[t={self._logical_clock:.2f}s] Convoy selected initial maze route "
+                    f"{current_planned} (dynamic weight w={route_weight:.2f})."
+                )
+            elif (
+                len(self._last_logged_convoy_path) >= 2
+                and current_planned != self._last_logged_convoy_path[1:]
+            ):
+                self._action_log.append(
+                    f"[t={self._logical_clock:.2f}s] Convoy recalculated route at "
+                    f"intersection '{prev_convoy_vertex}' due to corridor danger/anti-backtracking: "
+                    f"new route {current_planned} (dynamic weight w={route_weight:.2f})."
+                )
+            self._last_logged_convoy_path = current_planned
 
         # Official precedence: resolve combat first, then check termination conditions.
         self.resolve_combat_tick()
