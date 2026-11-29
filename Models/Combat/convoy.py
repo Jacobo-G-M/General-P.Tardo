@@ -155,3 +155,37 @@ class Convoy:
             O(N), where N = len(_units).
         """
         return len(self.get_alive_units()) == 0
+
+    def has_reached_exit(self, exit_id: str) -> bool:
+        """Return whether the convoy has reached the maze exit with survivors.
+
+        Returns ``True`` if and only if at least one unit is alive
+        (``not self.is_defeated()``), the convoy is not midway through a
+        corridor (``self._current_corridor is None``), and
+        ``self._current_vertex_id == exit_id``.
+
+        Args:
+            exit_id: Non-empty string identifier of the maze exit vertex.
+
+        Returns:
+            ``True`` if the convoy successfully reached ``exit_id`` alive,
+            ``False`` otherwise.
+
+        Raises:
+            TypeError: If ``exit_id`` is not a ``str``.
+            ValueError: If ``exit_id`` is empty or whitespace.
+
+        Time Complexity:
+            O(1) when mid-corridor or not at ``exit_id``; O(N) worst case when
+            checking alive units at the exit, where N = len(_units).
+        """
+        if not isinstance(exit_id, str):
+            raise TypeError("exit_id must be a string.")
+        if not exit_id.strip():
+            raise ValueError("exit_id must be a non-empty string.")
+
+        return (
+            self._current_corridor is None
+            and self._current_vertex_id == exit_id
+            and not self.is_defeated()
+        )
