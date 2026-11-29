@@ -163,3 +163,14 @@ class EnemyUnit:
             self._alive = False
             return True
         return False
+
+    def is_alive(self) -> bool:
+        """Return whether this enemy unit is still alive.
+
+        Returns:
+            ``True`` if the unit has not been destroyed, ``False`` otherwise.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._alive
