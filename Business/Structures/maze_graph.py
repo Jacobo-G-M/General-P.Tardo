@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from Business.Structures.graph import Graph
 from Models.Graphs.maze_vertex import MazeVertex
@@ -219,3 +219,61 @@ class MazeGraph(Graph):
         if isinstance(total_cost, bool) or not isinstance(total_cost, (int, float)):
             return False
         return math.isfinite(total_cost) and total_cost >= 0.0
+
+    def update_all_corridor_weights(
+        self,
+        towers: List[Any],
+        calc: Any,
+        alpha: float,
+        beta: float,
+    ) -> None:
+        """Recalculate the dynamic weights of all corridors in the maze graph.
+
+        Iterates through every corridor stored in ``_edges_by_id`` and delegates
+        its weight update to ``calc.compute_corridor_weight(corridor, self,
+        towers, alpha, beta)``.
+
+        Args:
+            towers: List of tower objects used to evaluate fire coverage over
+                each corridor.
+            calc: Danger calculator providing a callable
+                ``compute_corridor_weight(corridor, maze, towers, alpha, beta)``
+                method.
+            alpha: Non-negative finite danger weighting factor.
+            beta: Non-negative finite elevation range bonus factor.
+
+        Raises:
+            TypeError: If ``towers`` is not a ``list``, if ``calc`` does not
+                provide a callable ``compute_corridor_weight`` method, or if
+                ``alpha`` or ``beta`` is not a real number.
+            ValueError: If ``alpha`` or ``beta`` is not finite or is strictly
+                less than zero.
+
+        Time Complexity:
+            O(|E| * T_calc), where |E| is the number of corridors in
+            ``_edges_by_id`` and T_calc is the cost of
+            ``calc.compute_corridor_weight`` per corridor.
+        """
+        if not isinstance(towers, list):
+            raise TypeError("towers must be a list.")
+
+        compute_weight = getattr(calc, "compute_corridor_weight", None)
+        if not callable(compute_weight):
+            raise TypeError(
+                "calc must provide a callable compute_corridor_weight method."
+            )
+
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+            raise TypeError("alpha must be a real number.")
+        if not math.isfinite(alpha) or alpha < 0.0:
+            raise ValueError("alpha must be a finite number greater than or equal to 0.")
+
+        if isinstance(beta, bool) or not isinstance(beta, (int, float)):
+            raise TypeError("beta must be a real number.")
+        if not math.isfinite(beta) or beta < 0.0:
+            raise ValueError("beta must be a finite number greater than or equal to 0.")
+
+        alpha_value = float(alpha)
+        beta_value = float(beta)
+        for corridor in self._edges_by_id.values():
+            compute_weight(corridor, self, towers, alpha_value, beta_value)
