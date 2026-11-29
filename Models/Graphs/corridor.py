@@ -174,3 +174,50 @@ class Corridor(Edge):
         x1, y1 = u_vertex.get_coords()
         x2, y2 = v_vertex.get_coords()
         return ((x1 + x2) / 2.0, (y1 + y2) / 2.0)
+
+    def recalculate_weight(
+        self,
+        alpha: float,
+        avg_damage_rate: float,
+    ) -> float:
+        """Recalculate the corridor's potential danger P(e) and dynamic weight w(e).
+
+        Applies the domain formulas:
+            - ``base_time = t(e) = length / speed``
+            - ``P(e) = avg_damage_rate * base_time``
+            - ``w(e) = base_time + alpha * P(e)``
+
+        Args:
+            alpha: Non-negative finite danger weighting factor.
+            avg_damage_rate: Non-negative finite average damage per second
+                received while traversing this corridor.
+
+        Returns:
+            Updated dynamic traversal weight ``w(e)``.
+
+        Raises:
+            TypeError: If ``alpha`` or ``avg_damage_rate`` is not a real number.
+            ValueError: If ``alpha`` or ``avg_damage_rate`` is not finite or is
+                strictly less than zero.
+
+        Time Complexity:
+            O(1).
+        """
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+            raise TypeError("alpha must be a real number.")
+        if not math.isfinite(alpha) or alpha < 0.0:
+            raise ValueError("alpha must be a finite number greater than or equal to 0.")
+
+        if isinstance(avg_damage_rate, bool) or not isinstance(
+            avg_damage_rate, (int, float)
+        ):
+            raise TypeError("avg_damage_rate must be a real number.")
+        if not math.isfinite(avg_damage_rate) or avg_damage_rate < 0.0:
+            raise ValueError(
+                "avg_damage_rate must be a finite number greater than or equal to 0."
+            )
+
+        base_time = self.get_base_time()
+        self._current_danger = float(avg_damage_rate) * base_time
+        self._current_weight = base_time + float(alpha) * self._current_danger
+        return self._current_weight
