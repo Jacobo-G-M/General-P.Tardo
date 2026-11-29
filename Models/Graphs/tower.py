@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Final
+from typing import Any, Final, List
 
 from Models.elevated_vertex import ElevatedVertex
 
@@ -227,3 +227,70 @@ class Tower(ElevatedVertex):
         if count < 0:
             raise ValueError("count must be greater than or equal to 0.")
         self._reserved_slots = max(0, self._reserved_slots - count)
+
+    def get_active_soldiers(self) -> List[Any]:
+        """Return stationed soldiers eligible for combat, sorted by ID.
+
+        Filters ``_stationed_soldiers`` to retain only soldiers whose state is
+        ``'STATIONED'`` (excluding soldiers in transit) and returns a new list
+        ordered lexicographically by soldier ID for deterministic execution.
+
+        Returns:
+            New list of combat-ready soldiers sorted in ascending
+            lexicographical order of their string IDs.
+
+        Raises:
+            AttributeError: If a stationed soldier does not expose its state
+                or string identifier.
+            TypeError: If a soldier's state or identifier is not a ``str``.
+
+        Time Complexity:
+            O(k log k) = O(1), where k = len(_stationed_soldiers) <= 3.
+        """
+        active = [
+            soldier
+            for soldier in self._stationed_soldiers
+            if self._get_soldier_state(soldier) == "STATIONED"
+        ]
+        active.sort(key=self._get_soldier_id)
+        return active
+
+    @staticmethod
+    def _get_soldier_state(soldier: Any) -> str:
+        """Extract the state string from a soldier instance.
+
+        Time Complexity:
+            O(1).
+        """
+        if hasattr(soldier, "state"):
+            state = soldier.state
+        elif callable(getattr(soldier, "get_state", None)):
+            state = soldier.get_state()
+        elif hasattr(soldier, "_state"):
+            state = soldier._state
+        else:
+            raise AttributeError("Soldier object must expose 'state' or 'get_state()'.")
+
+        if not isinstance(state, str):
+            raise TypeError("Soldier state must be a string.")
+        return state
+
+    @staticmethod
+    def _get_soldier_id(soldier: Any) -> str:
+        """Extract the string identifier from a soldier instance.
+
+        Time Complexity:
+            O(1).
+        """
+        if hasattr(soldier, "id"):
+            soldier_id = soldier.id
+        elif callable(getattr(soldier, "get_id", None)):
+            soldier_id = soldier.get_id()
+        elif hasattr(soldier, "_id"):
+            soldier_id = soldier._id
+        else:
+            raise AttributeError("Soldier object must expose 'id' or 'get_id()'.")
+
+        if not isinstance(soldier_id, str):
+            raise TypeError("Soldier identifier must be a string.")
+        return soldier_id
