@@ -155,14 +155,17 @@ class MSTPlanner:
         try:
             from Models.tower import Tower  # noqa: PLC0415
         except ImportError:
-            return ElevatedVertex(
-                vertex_id=v_id,
-                x=x,
-                y=y,
-                z=z,
-                pos_type="TOWER",
-                surveillance_radius=r_v,
-            )
+            try:
+                from Models.Graphs.tower import Tower  # noqa: PLC0415
+            except ImportError:
+                return ElevatedVertex(
+                    vertex_id=v_id,
+                    x=x,
+                    y=y,
+                    z=z,
+                    pos_type="TOWER",
+                    surveillance_radius=r_v,
+                )
 
         if Tower.__init__ is object.__init__:
             return ElevatedVertex(
@@ -509,3 +512,181 @@ class MSTPlanner:
             selected_towers.append(self._build_tower_from_candidate(winner))
 
         return selected_towers
+
+    def plan_defense_details(
+        self,
+        mst: ElevatedGraph,
+        maze: Any,
+        k_max: int,
+        d0: float,
+    ) -> Dict[str, Any]:
+        """Execute greedy tower selection and return both towers and UI explanation metrics.
+
+        Provides the Presentation layer with exact per-iteration values (C(p),
+        D_T(B, p), S(p), newly covered corridors, total watched corridors, and
+        overall maze coverage percentage) without embedding any graph algorithm
+        in the UI layer.
+
+        Args:
+            mst: Minimum spanning tree T_E containing the BASE vertex.
+            maze: MazeGraph G_M exposing corridors via ``edges_by_id``.
+            k_max: Strictly positive maximum number of towers to select.
+            d0: Strictly positive finite reference time D_0 in seconds.
+
+        Returns:
+            Dictionary containing ``selected_towers``, ``mst_total_walk_time``,
+            ``tree_distances``, ``selections``, ``covered_corridor_ids``,
+            ``uncovered_corridor_ids``, ``covered_length``, ``total_maze_length``,
+            and ``coverage_ratio``.
+        """
+        if not isinstance(mst, ElevatedGraph):
+            raise TypeError("Argument 'mst' must be an instance of ElevatedGraph.")
+        if isinstance(k_max, bool) or not isinstance(k_max, int) or k_max <= 0:
+            raise ValueError("Argument 'k_max' must be a positive integer (> 0).")
+        if isinstance(d0, bool) or not isinstance(d0, (int, float)):
+            raise TypeError("Argument 'd0' must be a numeric value (int or float).")
+        d0_value = float(d0)
+        if not math.isfinite(d0_value) or d0_value <= 0.0:
+            raise ValueError("Argument 'd0' must be a strictly positive finite number.")
+
+        base_id = mst.get_base().get_id()
+        tree_distances = self.compute_tree_distances(mst, base_id)
+        mst_total_walk_time = sum(
+            float(edge.get_travel_time("WALK"))
+            for edge in mst.edges_by_id.values()
+            if isinstance(edge, ElevatedEdge) and edge.is_traversable("WALK")
+        )
+
+        remaining_candidates: Dict[str, ElevatedVertex] = {
+            v_id: vertex
+            for v_id, vertex in mst.vertices_by_id.items()
+            if v_id in tree_distances
+            and isinstance(vertex, ElevatedVertex)
+            and vertex.is_tower_candidate()
+        }
+
+        corridors = self._extract_corridors(maze)
+        corridor_lengths: Dict[str, float] = {}
+        corridor_midpoints: Dict[str, Tuple[float, float]] = {}
+        for corridor in corridors:
+            c_id = self._extract_corridor_id(corridor)
+            corridor_lengths[c_id] = self._extract_corridor_length(corridor)
+            corridor_midpoints[c_id] = self._extract_corridor_midpoint(corridor, maze)
+
+        total_maze_length = sum(corridor_lengths.values())
+        watched_by_candidate: Dict[str, Set[str]] = {}
+        for cand_id, candidate in remaining_candidates.items():
+            cx, cy = candidate.get_coords()
+            r_v = candidate.surveillance_radius
+            watched: Set[str] = set()
+            for c_id, (mx, my) in corridor_midpoints.items():
+                if math.hypot(cx - mx, cy - my) <= r_v + self._FLOAT_TOL:
+                    watched.add(c_id)
+            watched_by_candidate[cand_id] = watched
+
+        uncovered_corridors: Set[str] = set(corridor_lengths.keys())
+        selected_towers: List[Any] = []
+        selections: List[Dict[str, Any]] = []
+        iteration: int = 0
+
+        while (
+            len(selected_towers) < k_max
+            and uncovered_corridors
+            and remaining_candidates
+        ):
+            best_id: Optional[str] = None
+            best_score: float = 0.0
+            best_dist: float = float("inf")
+            best_new_length: float = 0.0
+            best_newly_covered: Set[str] = set()
+
+            for cand_id in sorted(remaining_candidates.keys()):
+                newly_covered = watched_by_candidate[cand_id] & uncovered_corridors
+                if not newly_covered:
+                    continue
+
+                covered_length = sum(corridor_lengths[c_id] for c_id in newly_covered)
+                if covered_length <= 0.0:
+                    continue
+
+                dist_on_tree = tree_distances[cand_id]
+                score = covered_length / (1.0 + (dist_on_tree / d0_value))
+
+                if best_id is None:
+                    best_id = cand_id
+                    best_score = score
+                    best_dist = dist_on_tree
+                    best_new_length = covered_length
+                    best_newly_covered = set(newly_covered)
+                    continue
+
+                scores_tied = math.isclose(
+                    score,
+                    best_score,
+                    rel_tol=self._FLOAT_TOL,
+                    abs_tol=self._FLOAT_TOL,
+                )
+                if not scores_tied and score > best_score:
+                    best_id = cand_id
+                    best_score = score
+                    best_dist = dist_on_tree
+                    best_new_length = covered_length
+                    best_newly_covered = set(newly_covered)
+                elif scores_tied:
+                    dists_tied = math.isclose(
+                        dist_on_tree,
+                        best_dist,
+                        rel_tol=self._FLOAT_TOL,
+                        abs_tol=self._FLOAT_TOL,
+                    )
+                    if (not dists_tied and dist_on_tree < best_dist) or (
+                        dists_tied and cand_id < best_id
+                    ):
+                        best_id = cand_id
+                        best_score = score
+                        best_dist = dist_on_tree
+                        best_new_length = covered_length
+                        best_newly_covered = set(newly_covered)
+
+            if best_id is None:
+                break
+
+            iteration += 1
+            winner = remaining_candidates.pop(best_id)
+            uncovered_corridors -= watched_by_candidate[best_id]
+            promoted_tower = self._build_tower_from_candidate(winner)
+            selected_towers.append(promoted_tower)
+            selections.append(
+                {
+                    "iteration": iteration,
+                    "tower_id": best_id,
+                    "newly_covered_corridors": sorted(best_newly_covered),
+                    "all_watched_corridors": sorted(watched_by_candidate[best_id]),
+                    "marginal_coverage_length": best_new_length,
+                    "tree_distance": best_dist,
+                    "score": best_score,
+                    "surveillance_radius": winner.surveillance_radius,
+                    "height": winner.get_height(),
+                }
+            )
+
+        covered_ids = sorted(set(corridor_lengths.keys()) - uncovered_corridors)
+        uncovered_ids = sorted(uncovered_corridors)
+        covered_total_length = sum(corridor_lengths[c_id] for c_id in covered_ids)
+        coverage_ratio = (
+            covered_total_length / total_maze_length if total_maze_length > 0.0 else 0.0
+        )
+
+        return {
+            "selected_towers": selected_towers,
+            "mst_vertex_count": len(mst.vertices_by_id),
+            "mst_edge_count": len(mst.edges_by_id),
+            "mst_total_walk_time": mst_total_walk_time,
+            "tree_distances": dict(tree_distances),
+            "selections": selections,
+            "covered_corridor_ids": covered_ids,
+            "uncovered_corridor_ids": uncovered_ids,
+            "covered_length": covered_total_length,
+            "total_maze_length": total_maze_length,
+            "coverage_ratio": coverage_ratio,
+        }
