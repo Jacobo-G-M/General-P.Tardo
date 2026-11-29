@@ -58,6 +58,7 @@ class GroundTransport(TransportOperation):
         self.current_index = 0
         self.halted_vertex_id = None
         self.bridge_collapsed_flag = False
+        self._step_events: List[str] = []
 
     def _validate_passenger_capacity(self) -> None:
         """Verify that passenger count matches the active ground transport mode."""
@@ -155,6 +156,63 @@ class GroundTransport(TransportOperation):
             raise TypeError("bridge_collapsed_flag must be a boolean.")
         self._bridge_collapsed_flag = value
 
+    @property
+    def step_events(self) -> List[str]:
+        """Return a copy of explanatory events produced during the latest update."""
+        return list(self._step_events)
+
+    def get_current_position(self, graph: Any) -> Tuple[float, float]:
+        """Compute the 2D spatial position (x, y) of this ground transport.
+
+        Interpolates linearly along the active edge when in transit, or returns
+        the coordinates of the current/halted vertex when stationary.
+
+        Args:
+            graph: ElevatedGraph instance providing get_vertex(vertex_id).
+
+        Returns:
+            Tuple (x, y) representing current horizontal position on the shared plane.
+        """
+        if graph is None or not callable(getattr(graph, "get_vertex", None)):
+            raise TypeError("graph must provide a callable get_vertex(vertex_id) method.")
+
+        if self._status == "HALTED" and self._halted_vertex_id is not None:
+            halted_v = graph.get_vertex(self._halted_vertex_id)
+            if halted_v is not None:
+                hx, hy = halted_v.get_coords()
+                return (float(hx), float(hy))
+
+        if (
+            self._current_edge is not None
+            and 0 <= self._current_index < len(self._route_vertices) - 1
+        ):
+            u_vertex = graph.get_vertex(self._route_vertices[self._current_index])
+            v_vertex = graph.get_vertex(self._route_vertices[self._current_index + 1])
+            if u_vertex is not None and v_vertex is not None:
+                x1, y1 = u_vertex.get_coords()
+                x2, y2 = v_vertex.get_coords()
+                travel_time = float(self._current_edge.get_travel_time(self._mode))
+                ratio = (
+                    min(1.0, max(0.0, self._edge_progress / travel_time))
+                    if travel_time > 0.0
+                    else 0.0
+                )
+                return (
+                    float(x1) + (float(x2) - float(x1)) * ratio,
+                    float(y1) + (float(y2) - float(y1)) * ratio,
+                )
+
+        fallback_id = (
+            self._route_vertices[min(self._current_index, len(self._route_vertices) - 1)]
+            if self._route_vertices
+            else self._origin_id
+        )
+        vertex = graph.get_vertex(fallback_id)
+        if vertex is None:
+            raise ValueError(f"Vertex '{fallback_id}' not found in elevated graph.")
+        vx, vy = vertex.get_coords()
+        return (float(vx), float(vy))
+
     def update(self, dt: float, graph: Any, pf: Any) -> None:
         """Advance ground movement by dt logical seconds along the elevated graph.
 
@@ -186,6 +244,7 @@ class GroundTransport(TransportOperation):
         ):
             raise ValueError("dt must be a finite non-negative number.")
 
+        self._step_events = []
         if self._status in ("COMPLETED", "HALTED", "CANCELLED") or dt == 0.0:
             return
 
@@ -207,9 +266,20 @@ class GroundTransport(TransportOperation):
 
                 if next_edge is None or not next_edge.is_traversable(self._mode):
                     # Bridge or road ahead is unavailable: recalculate before entering.
+                    old_route = list(self._route_vertices)
                     if not self.recalculate_from_next_vertex(graph, pf):
                         self.halt_at_vertex(u_id)
+                        self._step_events.append(
+                            f"Ground transport '{self._operation_id}' ({self._mode}) "
+                            f"halted at vertex '{u_id}': edge ({u_id} <-> {v_id}) is "
+                            f"unavailable and no alternative route to '{self._destination_id}' exists."
+                        )
                         return
+                    self._step_events.append(
+                        f"Ground transport '{self._operation_id}' ({self._mode}) "
+                        f"recalculated route at '{u_id}' due to blocked edge ({u_id} <-> {v_id}): "
+                        f"{old_route} -> {self._route_vertices}."
+                    )
                     continue
 
                 self._current_edge = next_edge
@@ -228,9 +298,27 @@ class GroundTransport(TransportOperation):
 
                 # Motorcycle wear applies only once a bridge crossing finishes.
                 if self._mode == "MOTO" and hasattr(finished_edge, "register_moto_crossing"):
+                    edge_id_str = (
+                        finished_edge.get_id()
+                        if hasattr(finished_edge, "get_id")
+                        else str(getattr(finished_edge, "id", "bridge"))
+                    )
                     collapsed: bool = bool(finished_edge.register_moto_crossing())
+                    curr_res = getattr(finished_edge, "current_resistance", 0)
+                    max_res = getattr(finished_edge, "max_resistance", 0)
                     if collapsed:
                         self._bridge_collapsed_flag = True
+                        rebuild_t = getattr(finished_edge, "rebuild_time", 0.0)
+                        self._step_events.append(
+                            f"Bridge '{edge_id_str}' collapsed (resistance 0/{max_res}) "
+                            f"after motorcycle '{self._operation_id}' finished crossing. "
+                            f"Reconstruction started ({rebuild_t:.1f}s)."
+                        )
+                    else:
+                        self._step_events.append(
+                            f"Bridge '{edge_id_str}' wore down to {curr_res}/{max_res} "
+                            f"after motorcycle '{self._operation_id}' crossed."
+                        )
 
                 self._current_index += 1
                 self._current_edge = None
@@ -245,6 +333,31 @@ class GroundTransport(TransportOperation):
 
                 if self._current_index >= len(self._route_vertices) - 1:
                     break
+
+        # If the step ended right at an intermediate vertex, verify next segment availability.
+        if (
+            self._status == "IN_TRANSIT"
+            and self._current_edge is None
+            and 0 <= self._current_index < len(self._route_vertices) - 1
+        ):
+            u_id = self._route_vertices[self._current_index]
+            v_id = self._route_vertices[self._current_index + 1]
+            next_edge = graph.get_edge(u_id, v_id)
+            if next_edge is None or not next_edge.is_traversable(self._mode):
+                old_route = list(self._route_vertices)
+                if not self.recalculate_from_next_vertex(graph, pf):
+                    self.halt_at_vertex(u_id)
+                    self._step_events.append(
+                        f"Ground transport '{self._operation_id}' ({self._mode}) "
+                        f"halted at vertex '{u_id}': edge ({u_id} <-> {v_id}) is "
+                        f"unavailable and no alternative route to '{self._destination_id}' exists."
+                    )
+                    return
+                self._step_events.append(
+                    f"Ground transport '{self._operation_id}' ({self._mode}) "
+                    f"recalculated route at '{u_id}' due to blocked edge ({u_id} <-> {v_id}): "
+                    f"{old_route} -> {self._route_vertices}."
+                )
 
         # Complete delivery if the operation reached the final vertex of its route.
         if (
@@ -261,25 +374,45 @@ class GroundTransport(TransportOperation):
                     f"Destination vertex '{self._destination_id}' does not exist in graph."
                 )
 
-            is_tower: bool = hasattr(dest_vertex, "release_slots")
+            is_tower: bool = hasattr(dest_vertex, "release_reservation") or hasattr(
+                dest_vertex, "release_slots"
+            )
             if is_tower:
-                dest_vertex.release_slots(len(self._passengers))
+                if hasattr(dest_vertex, "release_reservation"):
+                    dest_vertex.release_reservation(len(self._passengers))
+                else:
+                    dest_vertex.release_slots(len(self._passengers))
 
-            final_soldier_state: str = "STATIONED" if is_tower else "IDLE_AT_BASE"
+            arrived_ids: List[str] = []
             for soldier in self._passengers:
-                if hasattr(soldier, "set_current_vertex_id"):
-                    soldier.set_current_vertex_id(self._destination_id)
+                sid = (
+                    soldier.get_id()
+                    if hasattr(soldier, "get_id")
+                    else str(getattr(soldier, "id", "soldier"))
+                )
+                arrived_ids.append(sid)
+                if is_tower and hasattr(soldier, "mark_arrived_at_tower"):
+                    soldier.mark_arrived_at_tower(self._destination_id)
                 else:
-                    soldier.current_vertex_id = self._destination_id
+                    final_soldier_state: str = "STATIONED" if is_tower else "IDLE_AT_BASE"
+                    if hasattr(soldier, "set_current_vertex_id"):
+                        soldier.set_current_vertex_id(self._destination_id)
+                    else:
+                        soldier.current_vertex_id = self._destination_id
 
-                if hasattr(soldier, "set_state"):
-                    soldier.set_state(final_soldier_state)
-                else:
-                    soldier.state = final_soldier_state
+                    if hasattr(soldier, "set_state"):
+                        soldier.set_state(final_soldier_state)
+                    else:
+                        soldier.state = final_soldier_state
 
                 dest_vertex.add_soldier(soldier)
 
             self._status = "COMPLETED"
+            role_label = "tower" if is_tower else "position"
+            self._step_events.append(
+                f"Ground transport '{self._operation_id}' ({self._mode}) delivered "
+                f"{arrived_ids} to {role_label} '{self._destination_id}'."
+            )
 
     def recalculate_from_next_vertex(self, graph: Any, pf: Any) -> bool:
         """Recalculate the remaining ground route from the next valid vertex.
