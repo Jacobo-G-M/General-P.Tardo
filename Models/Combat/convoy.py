@@ -1,1 +1,145 @@
+"""Enemy convoy entity representing General P. Tardo's compact formation."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, List, Optional, Set
+
+from Models.Combat.enemy_unit import EnemyUnit
+
+if TYPE_CHECKING:
+    from Models.Graphs.corridor import Corridor
+
+
+class Convoy:
+    """Represents the enemy convoy moving in compact formation through G_M.
+
+    All alive machines in the convoy share the same position and route. At
+    intersections the convoy recalculates its route toward the maze exit using
+    dynamic corridor weights and the anti-backtracking rule, and it never
+    reverses direction midway through a corridor.
+    """
+
+    def __init__(
+        self,
+        units: List[EnemyUnit],
+        current_vertex_id: str,
+    ) -> None:
+        """Initialize a Convoy at its starting maze vertex.
+
+        Args:
+            units: List of ``EnemyUnit`` instances composing the convoy (each
+                with a unique string identifier).
+            current_vertex_id: Non-empty string identifier of the convoy's
+                starting vertex in G_M (typically the maze entry vertex).
+
+        Raises:
+            TypeError: If ``units`` is not a ``list``, if any element in
+                ``units`` is not an ``EnemyUnit``, or if ``current_vertex_id``
+                is not a ``str``.
+            ValueError: If ``current_vertex_id`` is empty/whitespace or if
+                duplicate unit IDs are present in ``units``.
+
+        Time Complexity:
+            O(N), where N = len(units).
+        """
+        if not isinstance(units, list):
+            raise TypeError("units must be a list of EnemyUnit instances.")
+
+        seen_ids: Set[str] = set()
+        for unit in units:
+            if not isinstance(unit, EnemyUnit):
+                raise TypeError("All elements in units must be EnemyUnit instances.")
+            if unit.id in seen_ids:
+                raise ValueError(f"Duplicate EnemyUnit id '{unit.id}' in convoy.")
+            seen_ids.add(unit.id)
+
+        if not isinstance(current_vertex_id, str):
+            raise TypeError("current_vertex_id must be a string.")
+        if not current_vertex_id.strip():
+            raise ValueError("current_vertex_id must be a non-empty string.")
+
+        self._units: List[EnemyUnit] = list(units)
+        self._current_vertex_id: str = current_vertex_id
+        self._previous_vertex_id: Optional[str] = None
+        self._target_vertex_id: Optional[str] = None
+        self._current_corridor: Optional[Corridor] = None
+        self._progress_time: float = 0.0
+        self._planned_path: List[str] = []
+
+    @property
+    def units(self) -> List[EnemyUnit]:
+        """Return a shallow copy of all enemy units belonging to the convoy.
+
+        Time Complexity:
+            O(N), where N = len(_units).
+        """
+        return list(self._units)
+
+    @property
+    def current_vertex_id(self) -> str:
+        """Return the ID of the vertex currently occupied or last departed.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._current_vertex_id
+
+    @property
+    def previous_vertex_id(self) -> Optional[str]:
+        """Return the ID of the immediately preceding vertex visited, or ``None``.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._previous_vertex_id
+
+    @property
+    def target_vertex_id(self) -> Optional[str]:
+        """Return the destination vertex ID of the current corridor traversal.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._target_vertex_id
+
+    @property
+    def current_corridor(self) -> Optional[Corridor]:
+        """Return the corridor currently being traversed, or ``None`` at a vertex.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._current_corridor
+
+    @property
+    def progress_time(self) -> float:
+        """Return elapsed traversal time (seconds) along the current corridor.
+
+        Time Complexity:
+            O(1).
+        """
+        return self._progress_time
+
+    @property
+    def planned_path(self) -> List[str]:
+        """Return a shallow copy of the convoy's currently planned vertex path.
+
+        Time Complexity:
+            O(P), where P = len(_planned_path).
+        """
+        return list(self._planned_path)
+
+    def get_alive_units(self) -> List[EnemyUnit]:
+        """Return all enemy units in the convoy that are still alive.
+
+        Returns:
+            New list containing every ``EnemyUnit`` in ``_units`` whose
+            ``is_alive()`` returns ``True``.
+
+        Time Complexity:
+            O(N), where N = len(_units).
+
+        Space Complexity:
+            O(K), where K <= N is the number of alive units.
+        """
+        return [unit for unit in self._units if unit.is_alive()]
