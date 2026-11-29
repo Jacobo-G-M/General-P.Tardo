@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Optional
+import math
+from typing import Any, Optional
 
 from Business.Structures.graph import Graph
 from Models.Graphs.maze_vertex import MazeVertex
@@ -162,3 +163,59 @@ class MazeGraph(Graph):
                 f"Exit vertex '{self._exit_id}' is not a MazeVertex instance."
             )
         return vertex
+
+    def validate_initial_connectivity(self, path_finder: Any) -> bool:
+        """Validate that entry and exit exist, are distinct, and are connected.
+
+        Verifies that both ``_entry_id`` and ``_exit_id`` are registered and
+        present in the graph, that they refer to distinct vertices, and that
+        ``path_finder.dijkstra_maze(self, self._entry_id, self._exit_id, None)``
+        finds a valid path (non-empty route with a finite non-negative cost).
+
+        Args:
+            path_finder: Path-finding service providing a callable
+                ``dijkstra_maze(maze, start_id, goal_id, forbidden_first_step)``
+                method returning a ``(path, cost)`` tuple.
+
+        Returns:
+            ``True`` if a valid path exists between the entry and exit vertices,
+            ``False`` otherwise.
+
+        Raises:
+            TypeError: If ``path_finder`` does not provide a callable
+                ``dijkstra_maze`` method.
+
+        Time Complexity:
+            O((|V| + |E|) log |V|), dominated by Dijkstra's algorithm in
+            ``path_finder.dijkstra_maze``.
+        """
+        dijkstra_maze = getattr(path_finder, "dijkstra_maze", None)
+        if not callable(dijkstra_maze):
+            raise TypeError(
+                "path_finder must provide a callable dijkstra_maze method."
+            )
+
+        if self._entry_id is None or self._exit_id is None:
+            return False
+        if self._entry_id == self._exit_id:
+            return False
+
+        try:
+            entry_vertex = self.get_vertex(self._entry_id)
+            exit_vertex = self.get_vertex(self._exit_id)
+        except KeyError:
+            return False
+
+        if entry_vertex is None or exit_vertex is None:
+            return False
+
+        result = dijkstra_maze(self, self._entry_id, self._exit_id, None)
+        if result is None or not isinstance(result, tuple) or len(result) != 2:
+            return False
+
+        path, total_cost = result
+        if not path:
+            return False
+        if isinstance(total_cost, bool) or not isinstance(total_cost, (int, float)):
+            return False
+        return math.isfinite(total_cost) and total_cost >= 0.0
