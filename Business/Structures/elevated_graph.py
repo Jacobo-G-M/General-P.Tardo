@@ -54,7 +54,13 @@ class ElevatedGraph(Graph):
             if isinstance(vertex, Tower):
                 return True
         except ImportError:
-            pass
+            try:
+                from Models.Graphs.tower import Tower as GraphTower  # noqa: PLC0415
+
+                if isinstance(vertex, GraphTower):
+                    return True
+            except ImportError:
+                pass
         return type(vertex).__name__ == "Tower"
 
     # =========================================================================
