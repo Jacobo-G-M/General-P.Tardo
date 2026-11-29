@@ -228,6 +228,10 @@ class Tower(ElevatedVertex):
             raise ValueError("count must be greater than or equal to 0.")
         self._reserved_slots = max(0, self._reserved_slots - count)
 
+    def release_slots(self, count: int) -> None:
+        """Alias for ``release_reservation`` used by transport operations."""
+        self.release_reservation(count)
+
     def get_active_soldiers(self) -> List[Any]:
         """Return stationed soldiers eligible for combat, sorted by ID.
 
