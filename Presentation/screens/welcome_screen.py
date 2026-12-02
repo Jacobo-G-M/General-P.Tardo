@@ -619,7 +619,7 @@ class WelcomeScreen(BaseScreen):
     def _draw_bottom_telemetry(self, surface: pygame.Surface, width: int, y: int) -> None:
         fonts = self.app.theme.fonts
         p1 = fonts.mono_sm.render("3 COMANDANTES EN LÍNEA", True, Palette.MUTED_TEXT)
-        p2 = fonts.mono_sm.render("TURNO 00 · EN ESPERA DE ESCENARIO", True, Palette.MUTED_TEXT)
+        p2 = fonts.mono_sm.render("EN ESPERA DE ESCENARIO", True, Palette.MUTED_TEXT)
 
         gap = 26
         total_w = p1.get_width() + p2.get_width() + gap
