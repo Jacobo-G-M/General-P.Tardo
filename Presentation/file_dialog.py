@@ -52,13 +52,35 @@ class ScenarioFileDialog:
     def __init__(self, loader: Optional[ScenarioLoader] = None) -> None:
         """Initialize the dialog wrapper with an optional ScenarioLoader instance."""
         self._loader: ScenarioLoader = loader if loader is not None else ScenarioLoader()
+        self._last_directory: Optional[Path] = None
+
+    def _resolve_initial_dir(self) -> str:
+        """Compute a dynamic starting folder for the native file explorer.
+
+        Prefers the last user-browsed folder during the current session, then
+        a sibling ``scenarios/`` folder under the current working directory if
+        present, and finally ``Path.cwd()``. Never hardcodes any file path or
+        machine-specific absolute directory.
+        """
+        if self._last_directory is not None and self._last_directory.is_dir():
+            return str(self._last_directory)
+
+        cwd = Path.cwd()
+        scenarios_dir = cwd / "scenarios"
+        if scenarios_dir.is_dir():
+            return str(scenarios_dir)
+        return str(cwd)
 
     @staticmethod
-    def _prompt_native_json_path() -> str:
+    def _prompt_native_json_path(initial_dir: Optional[str] = None) -> str:
         """Display a topmost native OS file picker filtered for JSON files.
 
         Uses Python's standard library ``tkinter.filedialog`` with a hidden,
         immediately destroyed root window so Pygame stays the sole visible window.
+
+        Args:
+            initial_dir: Optional dynamic starting directory shown when the
+                explorer opens (the user can still navigate anywhere freely).
 
         Returns:
             Selected absolute file path as a string, or an empty string if cancelled.
@@ -71,14 +93,17 @@ class ScenarioFileDialog:
             root.withdraw()
             root.attributes("-topmost", True)
             root.update_idletasks()
-            selected = filedialog.askopenfilename(
-                parent=root,
-                title="Seleccionar Escenario JSON — General P. Tardo",
-                filetypes=[
+            dialog_kwargs = {
+                "parent": root,
+                "title": "Seleccionar Escenario JSON — General P. Tardo",
+                "filetypes": [
                     ("Escenarios JSON (*.json)", "*.json"),
                     ("Todos los archivos (*.*)", "*.*"),
                 ],
-            )
+            }
+            if initial_dir:
+                dialog_kwargs["initialdir"] = initial_dir
+            selected = filedialog.askopenfilename(**dialog_kwargs)
             return str(selected) if selected else ""
         finally:
             root.destroy()
@@ -187,7 +212,9 @@ class ScenarioFileDialog:
     def open_dialog_result(self) -> ScenarioLoadResult:
         """Open the native file explorer and return a full ScenarioLoadResult."""
         try:
-            selected_path = self._prompt_native_json_path()
+            selected_path = self._prompt_native_json_path(
+                initial_dir=self._resolve_initial_dir()
+            )
         except Exception as exc:  # noqa: BLE001 — guard headless or missing Tk environments
             return ScenarioLoadResult(
                 error_code="ERR_DIALOG_001",
@@ -198,6 +225,8 @@ class ScenarioFileDialog:
 
         if not selected_path:
             return ScenarioLoadResult(cancelled=True)
+
+        self._last_directory = Path(selected_path).parent
         return self.load_path(selected_path)
 
     def open_and_load(
