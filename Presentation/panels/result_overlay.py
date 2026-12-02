@@ -19,7 +19,6 @@ class OutcomeVisualSpec:
     state_key: str
     title: str
     subtitle: str
-    compact_subtitle: str
     accent: ColorRGB
     icon_fg: ColorRGB
     icon_kind: str
@@ -35,8 +34,7 @@ class ResultOverlay:
     - ``DEFEAT`` (red accent, alert triangle icon)
 
     Displays six real-time mission metrics computed strictly from read-only
-    domain properties of ``SimulationController``, two compact reference cards
-    showing the remaining two possible outcomes, and two action buttons.
+    domain properties of ``SimulationController`` and two action buttons.
     """
 
     OUTCOME_SPECS: Dict[str, OutcomeVisualSpec] = {
@@ -47,7 +45,6 @@ class ResultOverlay:
                 "Todas las máquinas autónomas del General P. Tardo fueron "
                 "neutralizadas antes de alcanzar la salida."
             ),
-            compact_subtitle="Todas las máquinas enemigas fueron destruidas.",
             accent=Palette.EMERALD,
             icon_fg=Palette.FOREGROUND,
             icon_kind="trophy",
@@ -59,7 +56,6 @@ class ResultOverlay:
                 "El corredor estratégico resistió los 300 segundos reglamentarios "
                 "sin infiltración enemiga en la salida."
             ),
-            compact_subtitle="El corredor resistió 300s sin infiltración.",
             accent=Palette.CYAN,
             icon_fg=Palette.PRIMARY_FG,
             icon_kind="timer",
@@ -71,18 +67,11 @@ class ResultOverlay:
                 "Al menos una máquina enemiga viva del General P. Tardo logró "
                 "alcanzar el vértice de salida del laberinto."
             ),
-            compact_subtitle="Una máquina viva alcanzó la salida.",
             accent=Palette.DANGER,
             icon_fg=Palette.FOREGROUND,
             icon_kind="alert",
         ),
     }
-
-    OUTCOME_ORDER: Tuple[str, ...] = (
-        "VICTORY_ELIMINATION",
-        "VICTORY_RESISTANCE",
-        "DEFEAT",
-    )
 
     def __init__(
         self,
@@ -281,9 +270,8 @@ class ResultOverlay:
         header_h = 194
         body_pad_x = 32
         metrics_grid_h = 62 * 2 + 10
-        alt_cards_h = 58
         buttons_h = 44
-        body_h = 20 + metrics_grid_h + 14 + alt_cards_h + 20 + buttons_h + 22
+        body_h = 22 + metrics_grid_h + 22 + buttons_h + 24
         modal_h = header_h + body_h
 
         modal = pygame.Rect(
@@ -369,38 +357,9 @@ class ResultOverlay:
             surface.blit(val_surf, val_surf.get_rect(centerx=cx_rect.centerx, top=cx_rect.y + 12))
             surface.blit(lbl_surf, lbl_surf.get_rect(centerx=cx_rect.centerx, top=cx_rect.y + 37))
 
-        cursor_y += metrics_grid_h + 14
+        cursor_y += metrics_grid_h + 22
 
-        # -- C. Dynamic Reference Row: The Other 2 Official Outcomes --
-        other_states = [s for s in self.OUTCOME_ORDER if s != effective_state]
-        alt_w = (inner_w - gap) // 2
-        for idx, other_key in enumerate(other_states):
-            alt_spec = self.OUTCOME_SPECS[other_key]
-            alt_rect = pygame.Rect(
-                inner_x + idx * (alt_w + gap),
-                cursor_y,
-                alt_w,
-                alt_cards_h,
-            )
-            alt_bg = lerp_color(Palette.SURFACE, alt_spec.accent, 0.07)
-            alt_border = lerp_color(Palette.SURFACE, alt_spec.accent, 0.34)
-            draw_panel(surface, alt_rect, bg_color=alt_bg, border_color=alt_border, radius=8)
-
-            self._draw_outcome_icon(
-                surface,
-                (alt_rect.x + 22, alt_rect.centery),
-                alt_spec.icon_kind,
-                alt_spec.accent,
-                scale=0.72,
-            )
-            at_surf = fonts.get(11, bold=True).render(alt_spec.title, True, Palette.FOREGROUND)
-            as_surf = fonts.get(11).render(alt_spec.compact_subtitle, True, Palette.MUTED_TEXT)
-            surface.blit(at_surf, (alt_rect.x + 42, alt_rect.y + 13))
-            surface.blit(as_surf, (alt_rect.x + 42, alt_rect.y + 32))
-
-        cursor_y += alt_cards_h + 20
-
-        # -- D. Two Bottom Action Buttons --
+        # -- C. Two Bottom Action Buttons --
         btn_w = (inner_w - gap) // 2
         self._inspect_btn_rect = pygame.Rect(inner_x, cursor_y, btn_w, buttons_h)
         self._load_btn_rect = pygame.Rect(inner_x + btn_w + gap, cursor_y, btn_w, buttons_h)
