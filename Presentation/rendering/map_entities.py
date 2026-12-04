@@ -16,9 +16,24 @@ from Presentation.rendering.draw_helpers import (
     draw_dashed_line,
 )
 from Presentation.rendering.map_effects import TacticalEffectsLayer
+from Presentation.rendering.pixel_assets import PixelUnitSpriteRenderer
 from Presentation.theme import Palette, Theme
 from Presentation.viewport import Viewport2D
 from Presentation.widgets import draw_badge, draw_panel, draw_progress_bar
+
+_DEFAULT_UNIT_SPRITES: Optional[PixelUnitSpriteRenderer] = None
+
+
+def _resolve_unit_sprites(
+    unit_sprites: Optional[PixelUnitSpriteRenderer],
+) -> PixelUnitSpriteRenderer:
+    """Return provided pixel unit sprite renderer or a shared lazy fallback."""
+    global _DEFAULT_UNIT_SPRITES
+    if unit_sprites is not None:
+        return unit_sprites
+    if _DEFAULT_UNIT_SPRITES is None:
+        _DEFAULT_UNIT_SPRITES = PixelUnitSpriteRenderer()
+    return _DEFAULT_UNIT_SPRITES
 
 
 def _ground_motion_dir(
@@ -43,6 +58,43 @@ def _ground_motion_dir(
     return ((x2 - x1) / length, (y2 - y1) / length)
 
 
+def _convoy_motion_dir(
+    controller: Any,
+    viewport: Viewport2D,
+) -> Optional[Tuple[float, float]]:
+    """Return unit screen-space forward direction vector for the enemy convoy."""
+    convoy = controller.convoy
+    maze = controller.maze_graph
+    src_id = convoy.current_vertex_id
+    dst_id = convoy.target_vertex_id
+    if dst_id is None:
+        route, _ = controller.get_convoy_route_info()
+        if len(route) >= 2:
+            src_id, dst_id = route[0], route[1]
+    if not src_id or not dst_id:
+        return None
+    u_v = maze.get_vertex(src_id)
+    v_v = maze.get_vertex(dst_id)
+    if u_v is None or v_v is None:
+        return None
+    x1, y1 = viewport.world_to_screen_float(*u_v.get_coords())
+    x2, y2 = viewport.world_to_screen_float(*v_v.get_coords())
+    length = math.hypot(x2 - x1, y2 - y1)
+    if length <= 1e-6:
+        return None
+    return ((x2 - x1) / length, (y2 - y1) / length)
+
+
+def _dominant_enemy_type(alive_units: list) -> str:
+    """Return heaviest alive unit type ('TANK' > 'TRUCK' > 'ROBOT_SOLDIER')."""
+    types = {str(getattr(u, "unit_type", "")).upper() for u in alive_units}
+    if "TANK" in types:
+        return "TANK"
+    if "TRUCK" in types:
+        return "TRUCK"
+    return "ROBOT_SOLDIER"
+
+
 def draw_convoy_entity(
     surface: pygame.Surface,
     viewport: Viewport2D,
@@ -50,37 +102,48 @@ def draw_convoy_entity(
     controller: Any,
     overlay_cache: AlphaOverlayCache,
     anim_time: float,
+    unit_sprites: Optional[PixelUnitSpriteRenderer] = None,
 ) -> None:
-    """Render the enemy convoy marker, threat pulse, alive count pill, and HP bar."""
+    """Render the pixel-art enemy convoy formation, threat pulse, count pill, and HP bar."""
     convoy = controller.convoy
     alive_units = convoy.get_alive_units()
     total_units = len(convoy.units)
     if total_units == 0 or not alive_units:
         return
 
+    sprites = _resolve_unit_sprites(unit_sprites)
     sx, sy = viewport.world_to_screen(*convoy.get_current_position(controller.maze_graph))
     rect = viewport.rect
     overlay = overlay_cache.acquire(rect.size, clear=True)
     pulse = 0.5 + 0.5 * math.sin(anim_time * 5.0)
     pygame.draw.circle(
         overlay,
-        (239, 68, 68, int(40 + 35 * pulse)),
+        (239, 68, 68, int(36 + 32 * pulse)),
         (sx - rect.x, sy - rect.y),
-        int(round(16 + 4 * pulse)),
+        int(round(19 + 4 * pulse)),
     )
     surface.blit(overlay, rect.topleft)
 
-    diamond = [(sx, sy - 10), (sx + 10, sy), (sx, sy + 10), (sx - 10, sy)]
-    pygame.draw.polygon(surface, Palette.DANGER, diamond)
-    pygame.draw.polygon(surface, Palette.FOREGROUND, diamond, 2)
-    pygame.draw.circle(surface, Palette.FOREGROUND, (sx, sy), 3)
+    motion_dir = _convoy_motion_dir(controller, viewport)
+    facing_left = bool(motion_dir is not None and motion_dir[0] < -0.15)
+    lead_type = _dominant_enemy_type(alive_units)
+
+    sprites.draw_convoy(
+        surface,
+        (sx, sy),
+        lead_unit_type=lead_type,
+        alive_count=len(alive_units),
+        facing_left=facing_left,
+        trail_dir=motion_dir,
+        anim_time=anim_time,
+    )
 
     cur_hp = sum(float(u.current_hp) for u in alive_units)
     max_hp = sum(float(u.max_hp) for u in convoy.units)
     hp_ratio = cur_hp / max_hp if max_hp > 0.0 else 0.0
 
     badge = draw_centered_pill(
-        surface, f"CONVOY {len(alive_units)}/{total_units}", (sx, sy - 27),
+        surface, f"CONVOY {len(alive_units)}/{total_units}", (sx, sy - 31),
         theme.fonts.get(11, mono=True, bold=True),
         text_color=Palette.FOREGROUND, bg_color=Palette.DANGER,
         border_color=Palette.FOREGROUND, pad_x=7, pad_y=2, radius=5,
@@ -101,8 +164,10 @@ def draw_ground_transports(
     controller: Any,
     overlay_cache: AlphaOverlayCache,
     effects: TacticalEffectsLayer,
+    unit_sprites: Optional[PixelUnitSpriteRenderer] = None,
 ) -> None:
-    """Render active GroundTransport units (WALK, MOTO trail, and HALTED pulse)."""
+    """Render active GroundTransport pixel sprites (WALK, MOTO trail, and HALTED)."""
+    sprites = _resolve_unit_sprites(unit_sprites)
     elevated = controller.elevated_graph
     rect = viewport.rect
     overlay = overlay_cache.acquire(rect.size, clear=True)
@@ -115,38 +180,49 @@ def draw_ground_transports(
         sx, sy = viewport.world_to_screen(*transport.get_current_position(elevated))
         local_pos = (sx - rect.x, sy - rect.y)
         pax = len(transport.passengers)
+        motion_dir = _ground_motion_dir(transport, elevated, viewport)
+        facing_left = bool(motion_dir is not None and motion_dir[0] < -0.15)
 
         if transport.status == "HALTED":
             effects.draw_halted_alert_ring(overlay, local_pos)
             has_overlay = True
-            pygame.draw.circle(surface, Palette.AMBER, (sx, sy), 8)
-            pygame.draw.circle(surface, Palette.PRIMARY_FG, (sx, sy), 8, 2)
-            pygame.draw.rect(surface, Palette.PRIMARY_FG, pygame.Rect(sx - 3, sy - 3, 2, 6))
-            pygame.draw.rect(surface, Palette.PRIMARY_FG, pygame.Rect(sx + 1, sy - 3, 2, 6))
+            if transport.mode == "MOTO":
+                sprites.draw_moto(
+                    surface, (sx, sy), facing_left=facing_left,
+                    anim_time=effects.anim_time, halted=True,
+                )
+            else:
+                sprites.draw_walking_soldier(
+                    surface, (sx, sy), facing_left=facing_left,
+                    anim_time=effects.anim_time, halted=True,
+                )
+            sprites.draw_halted_sign(surface, (sx, sy), anim_time=effects.anim_time)
             draw_centered_pill(
-                surface, f"DETENIDO · {transport.operation_id}", (sx, sy - 24),
+                surface, f"DETENIDO · {transport.operation_id}", (sx, sy - 26),
                 theme.fonts.get(10, mono=True, bold=True),
                 text_color=Palette.PRIMARY_FG, bg_color=Palette.AMBER,
                 border_color=Palette.FOREGROUND, pad_x=6, pad_y=2, radius=5,
             )
         elif transport.mode == "MOTO":
-            motion_dir = _ground_motion_dir(transport, elevated, viewport)
             if motion_dir is not None:
                 effects.draw_moto_trail(overlay, local_pos, motion_dir)
                 has_overlay = True
-            pts = [(sx, sy - 8), (sx + 9, sy), (sx, sy + 8), (sx - 9, sy)]
-            pygame.draw.polygon(surface, Palette.AMBER, pts)
-            pygame.draw.polygon(surface, Palette.SURFACE, pts, 2)
+            sprites.draw_moto(
+                surface, (sx, sy), facing_left=facing_left,
+                anim_time=effects.anim_time, halted=False,
+            )
             draw_centered_pill(
-                surface, f"{transport.operation_id} · moto ({pax})", (sx, sy - 22),
+                surface, f"{transport.operation_id} · moto ({pax})", (sx, sy - 24),
                 theme.fonts.mono_sm, text_color=Palette.AMBER,
                 bg_color=Palette.SURFACE, border_color=Palette.AMBER, radius=5,
             )
         else:
-            pygame.draw.circle(surface, Palette.TEAL, (sx, sy), 7)
-            pygame.draw.circle(surface, Palette.SURFACE, (sx, sy), 7, 2)
+            sprites.draw_walking_soldier(
+                surface, (sx, sy), facing_left=facing_left,
+                anim_time=effects.anim_time, halted=False,
+            )
             draw_centered_pill(
-                surface, f"{transport.operation_id} · a pie", (sx, sy - 21),
+                surface, f"{transport.operation_id} · a pie", (sx, sy - 24),
                 theme.fonts.mono_sm, text_color=Palette.TEAL,
                 bg_color=Palette.SURFACE, border_color=Palette.BORDER_STRONG, radius=5,
             )
@@ -162,13 +238,14 @@ def draw_helicopter_transports(
     controller: Any,
     overlay_cache: AlphaOverlayCache,
     effects: TacticalEffectsLayer,
+    unit_sprites: Optional[PixelUnitSpriteRenderer] = None,
 ) -> None:
-    """Render airborne HelicopterTransport flights with spinning rotors and badges."""
+    """Render airborne pixel HelicopterTransport gunships with spinning rotors."""
+    sprites = _resolve_unit_sprites(unit_sprites)
     elevated = controller.elevated_graph
     rect = viewport.rect
     overlay = overlay_cache.acquire(rect.size, clear=True)
     has_overlay = False
-    blade_angle = effects.get_rotor_angle()
 
     for transport in controller.active_transports:
         if not isinstance(transport, HelicopterTransport):
@@ -177,31 +254,39 @@ def draw_helicopter_transports(
         sx, sy = viewport.world_to_screen(*transport.current_coords)
         target_id = transport.current_target_id or transport.destination_id
         target_v = elevated.get_vertex(target_id) if target_id else None
+        facing_left = False
 
         if target_v is not None:
             tx, ty = viewport.world_to_screen(*target_v.get_coords())
-            draw_dashed_line(
-                surface, Palette.VIOLET, (sx, sy), (tx, ty),
-                width=2, dash_len=7.0, gap_len=6.0,
-                phase=(effects.anim_time * 42.0) % 13.0,
-            )
-            pygame.draw.circle(surface, Palette.VIOLET, (tx, ty), 12, 1)
+            facing_left = tx < sx - 4
+            # Crisp pixel violet flight beacons toward current target.
+            dx, dy = float(tx - sx), float(ty - sy)
+            dist = math.hypot(dx, dy)
+            if dist >= 10.0:
+                ux, uy = dx / dist, dy / dist
+                step = 14.0
+                phase = (effects.anim_time * 42.0) % step
+                d = phase
+                while d < dist - 6.0:
+                    bx = (int(round(sx + ux * d)) // 2) * 2
+                    by = (int(round(sy + uy * d)) // 2) * 2
+                    pygame.draw.rect(surface, (7, 11, 10), pygame.Rect(bx - 1, by - 1, 6, 6))
+                    pygame.draw.rect(surface, Palette.VIOLET, pygame.Rect(bx, by, 4, 4))
+                    d += step
+            # Pixel landing target brackets around destination vertex.
+            for sx_s, sy_s in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                cx, cy = tx + sx_s * 14, ty + sy_s * 14
+                pygame.draw.line(surface, Palette.VIOLET, (cx, cy), (cx - sx_s * 5, cy), 2)
+                pygame.draw.line(surface, Palette.VIOLET, (cx, cy), (cx, cy - sy_s * 5), 2)
 
-        pygame.draw.circle(overlay, (167, 139, 250, 48), (sx - rect.x, sy - rect.y), 15)
+        pygame.draw.circle(overlay, (167, 139, 250, 44), (sx - rect.x, sy - rect.y), 18)
         has_overlay = True
-        pygame.draw.circle(surface, Palette.VIOLET, (sx, sy), 9)
-        pygame.draw.circle(surface, Palette.FOREGROUND, (sx, sy), 9, 1)
-
-        for offset in (0.0, math.pi * 0.5):
-            ca, sa = math.cos(blade_angle + offset) * 14.0, math.sin(blade_angle + offset) * 14.0
-            pygame.draw.line(
-                surface, Palette.FOREGROUND,
-                (int(round(sx - ca)), int(round(sy - sa))),
-                (int(round(sx + ca)), int(round(sy + sa))), 2,
-            )
+        sprites.draw_helicopter(
+            surface, (sx, sy), facing_left=facing_left, anim_time=effects.anim_time
+        )
 
         draw_badge(
-            surface, f"x{len(transport.passengers)}", (sx + 11, sy - 8),
+            surface, f"x{len(transport.passengers)}", (sx + 15, sy - 10),
             theme.fonts.get(10, mono=True, bold=True),
             text_color=Palette.PRIMARY_FG, bg_color=Palette.VIOLET,
             border_color=Palette.FOREGROUND, pad_x=4, pad_y=1, radius=4,
@@ -218,7 +303,7 @@ def draw_helicopter_transports(
             bg, fg, brd = Palette.VIOLET, Palette.PRIMARY_FG, Palette.FOREGROUND
 
         draw_centered_pill(
-            surface, label, (sx, sy - 27), theme.fonts.get(10, mono=True, bold=True),
+            surface, label, (sx, sy - 30), theme.fonts.get(10, mono=True, bold=True),
             text_color=fg, bg_color=bg, border_color=brd, pad_x=7, pad_y=2, radius=5,
         )
 
@@ -263,14 +348,6 @@ def draw_planning_hud_overlays(
         f"ZOOM {int(round(viewport.zoom * 100.0))}% · RETÍCULA 28px", True, Palette.MUTED_TEXT
     )
     surface.blit(scale_lbl, (rect.x + 16, rect.bottom - 24))
-
-    summary = controller.planning_summary
-    cov_lbl = font_sm.render(
-        f"{float(summary.get('covered_length', 0.0)):.0f}m / "
-        f"{float(summary.get('total_maze_length', 0.0)):.0f}m cubiertos",
-        True, Palette.MUTED_TEXT,
-    )
-    surface.blit(cov_lbl, (rect.right - cov_lbl.get_width() - 16, rect.bottom - 24))
 
 
 def draw_dashboard_hud_overlays(
