@@ -44,7 +44,7 @@ def _draw_metric_pair(
 def measure_tower_card_height(
     selection: Dict[str, Any], theme: Theme, card_width: int
 ) -> int:
-    """Compute exact pixel height of a compact TowerDetailCard including chips.
+    """Compute exact pixel height of a TowerDetailCard including wrapped chips.
 
     Args:
         selection: One entry from ``controller.planning_summary["selections"]``.
@@ -60,9 +60,9 @@ def measure_tower_card_height(
         or []
     )
     if not chips:
-        return 64
+        return 86
     rows = _count_chip_rows(chips, theme.fonts.mono_sm, max(60, card_width - 24))
-    return 66 + rows * 23
+    return 88 + rows * 23
 
 
 def draw_tower_detail_card(
@@ -73,7 +73,7 @@ def draw_tower_detail_card(
     *,
     is_selected: bool = False,
 ) -> None:
-    """Render a compact TowerDetailCard (rank, ID, score, height z, and corridors).
+    """Render a clean TowerDetailCard (rank, score, height, distance, coverage, chips).
 
     Args:
         surface: Target Pygame surface.
@@ -96,6 +96,8 @@ def draw_tower_detail_card(
     tower_id = str(selection.get("tower_id", "TOWER"))
     score = float(selection.get("score", 0.0))
     height_z = float(selection.get("height", 0.0))
+    marginal_c = float(selection.get("marginal_coverage_length", 0.0))
+    tree_dist = float(selection.get("tree_distance", 0.0))
 
     # Top row: #rank badge, tower ID, and emerald score with crosshair glyph.
     rank_badge = draw_badge(
@@ -130,18 +132,24 @@ def draw_tower_detail_card(
     pygame.draw.line(surface, Palette.EMERALD, (cx - 6, cy), (cx + 6, cy), 1)
     pygame.draw.line(surface, Palette.EMERALD, (cx, cy - 6), (cx, cy + 6), 1)
 
-    # Compact combat-relevant elevation metric row (Altura z).
-    left_x = card_rect.x + pad_x
+    # Row 1: Altura z | Base->Torre (plain Spanish labels, no R_v clutter).
+    col_gap = 18
     row_w = card_rect.width - pad_x * 2
+    col_w = (row_w - col_gap) // 2
+    left_x = card_rect.x + pad_x
+    right_x = left_x + col_w + col_gap
+    row1_y = card_rect.y + 39
+    row2_y = card_rect.y + 58
+
+    div_x = left_x + col_w + col_gap // 2
+    pygame.draw.line(surface, Palette.BORDER, (div_x, row1_y + 1), (div_x, row1_y + 13), 1)
+
+    _draw_metric_pair(surface, theme, left_x, row1_y, col_w, "Altura z", f"{height_z:.1f}m", Palette.FOREGROUND)
+    _draw_metric_pair(surface, theme, right_x, row1_y, col_w, "Base→Torre", f"{tree_dist:.1f}s", Palette.FOREGROUND)
+
+    # Row 2: Newly added corridor coverage length in clear Spanish.
     _draw_metric_pair(
-        surface,
-        theme,
-        left_x,
-        card_rect.y + 38,
-        row_w,
-        "Altura z",
-        f"{height_z:.1f}m",
-        Palette.FOREGROUND,
+        surface, theme, left_x, row2_y, row_w, "Cobertura nueva", f"+{marginal_c:.1f}m", Palette.TEAL
     )
 
     # Wrapped emerald corridor chips.
@@ -152,7 +160,7 @@ def draw_tower_detail_card(
     )
     if chips:
         chip_x = left_x
-        chip_y = card_rect.y + 58
+        chip_y = card_rect.y + 80
         max_x = card_rect.right - pad_x
         for cid in chips:
             chip_w = theme.fonts.mono_sm.size(cid)[0] + 14
