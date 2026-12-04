@@ -1,22 +1,18 @@
-"""Layered 2D tactical map renderer orchestrating graph layers, units, and effects."""
+"""Layered 2D tactical map renderer orchestrating pixel-art graphs, units, and effects."""
 
 from __future__ import annotations
 
 import math
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Optional, Sequence, Set, Tuple
 
 import pygame
 
 from Models.bridge import Bridge
 from Presentation.rendering.draw_helpers import (
     AlphaOverlayCache,
-    draw_arrowhead,
     draw_centered_pill,
     draw_close_x_icon,
     draw_dashed_circle,
-    draw_dashed_line,
-    draw_home_icon,
-    draw_tower_icon,
 )
 from Presentation.rendering.map_effects import TacticalEffectsLayer
 from Presentation.rendering.map_entities import (
@@ -26,25 +22,36 @@ from Presentation.rendering.map_entities import (
     draw_helicopter_transports,
     draw_planning_hud_overlays,
 )
-from Presentation.theme import Palette, Theme, danger_to_color, lerp_color
+from Presentation.rendering.pixel_assets import (
+    PixelNodeSpriteRenderer,
+    PixelTowerSpriteRenderer,
+    PixelUnitSpriteRenderer,
+)
+from Presentation.rendering.pixel_roads import PixelWorldMapRenderer
+from Presentation.theme import Palette, Theme, lerp_color
 from Presentation.viewport import Viewport2D
-from Presentation.widgets import draw_panel, draw_progress_bar, draw_tactical_grid
+from Presentation.widgets import draw_panel, draw_progress_bar
 
 
 class TacticalMapRenderer:
-    """Layered 2D renderer for G_M, G_E, T_E, dynamic units, and tactical overlays.
+    """Layered 2D pixel-art renderer for G_M, G_E, T_E, dynamic units, and overlays.
 
-    Orchestrates seven strictly ordered layers while delegating vector
-    primitives to ``Presentation.rendering.draw_helpers``, micro-animations to
-    ``Presentation.rendering.map_effects.TacticalEffectsLayer``, and dynamic
-    units/HUD overlays to ``Presentation.rendering.map_entities``. Contains
-    zero graph algorithms or domain mutations.
+    Orchestrates seven strictly ordered layers while delegating cached pixel
+    terrain/roads/bridges to ``PixelWorldMapRenderer``, cached animated sprites
+    to ``Presentation.rendering.pixel_assets``, micro-animations to
+    ``TacticalEffectsLayer``, and dynamic units/HUD overlays to
+    ``Presentation.rendering.map_entities``. Contains zero graph algorithms or
+    domain mutations.
     """
 
     def __init__(self) -> None:
-        """Initialize shared alpha overlay cache and modular effects layer."""
+        """Initialize shared alpha overlay cache, pixel sprite atlases, and FX layer."""
         self._overlay_cache: AlphaOverlayCache = AlphaOverlayCache()
         self.effects: TacticalEffectsLayer = TacticalEffectsLayer()
+        self._pixel_world: PixelWorldMapRenderer = PixelWorldMapRenderer()
+        self._pixel_nodes: PixelNodeSpriteRenderer = PixelNodeSpriteRenderer()
+        self._pixel_towers: PixelTowerSpriteRenderer = PixelTowerSpriteRenderer()
+        self._pixel_units: PixelUnitSpriteRenderer = PixelUnitSpriteRenderer()
 
     def reset_animations(self) -> None:
         """Clear all ephemeral combat and bridge visual effects."""
@@ -86,7 +93,7 @@ class TacticalMapRenderer:
         ground_preview: Optional[Sequence[str]] = None,
         air_preview: Optional[Tuple[str, str]] = None,
     ) -> None:
-        """Render the complete multi-layer tactical map clipped to viewport.rect."""
+        """Render the complete multi-layer pixel-art tactical map clipped to viewport.rect."""
         rect = viewport.rect
         if rect.width <= 0 or rect.height <= 0:
             return
@@ -98,14 +105,13 @@ class TacticalMapRenderer:
         prev_clip = surface.get_clip()
         surface.set_clip(rect)
         try:
-            # Layer 0: Canvas backdrop and subtle tactical grid.
-            if show_grid:
-                draw_tactical_grid(
-                    surface, rect, spacing=28,
-                    bg_color=Palette.CANVAS_BG, line_color=Palette.GRID_LINE,
-                )
-            else:
-                pygame.draw.rect(surface, Palette.CANVAS_BG, rect)
+            # Layer 0: Seamless pixel-art dark tactical terrain & subtle grid.
+            self._pixel_world.draw_backdrop(
+                surface,
+                rect,
+                show_grid=show_grid,
+                pan_offset=viewport.pan_offset,
+            )
 
             if controller is None:
                 msg = theme.fonts.body.render(
@@ -127,19 +133,19 @@ class TacticalMapRenderer:
             )
             surface.blit(overlay, rect.topleft)
 
-            # Layer 2: Maze graph G_M (corridors colored by danger + maze vertices).
+            # Layer 2: Maze graph G_M (pixel armored roads colored by danger + portals).
             self._draw_maze_layer(
                 surface, viewport, theme, controller,
                 show_coverage=show_coverage, planning_mode=planning_mode,
                 selected_entity=selected_entity,
             )
 
-            # Layer 3: Animated marching-dashes reactive convoy route.
+            # Layer 3: Animated marching pixel chevrons for reactive convoy route.
             if not planning_mode:
                 self.effects.draw_convoy_marching_route(surface, viewport, controller)
 
-            # Layer 4: Elevated graph G_E, MST T_E, dynamic bridges & route previews.
-            self._draw_elevated_edges_layer(
+            # Layer 4: Elevated graph G_E, MST T_E, dynamic pixel bridges & previews.
+            mst_edge_pills, bridge_cards = self._draw_elevated_edges_layer(
                 surface, viewport, theme, controller,
                 show_mst=show_mst, planning_mode=planning_mode,
                 selected_entity=selected_entity,
@@ -148,22 +154,34 @@ class TacticalMapRenderer:
                 self._draw_route_preview(surface, viewport, controller.elevated_graph, effective_route)
             if effective_air:
                 self._draw_air_preview(surface, viewport, controller.elevated_graph, effective_air)
+            self._draw_elevated_edge_labels(
+                surface, theme,
+                mst_edge_pills=mst_edge_pills,
+                bridge_cards=bridge_cards,
+                planning_mode=planning_mode,
+                show_mst=show_mst,
+            )
             self._draw_elevated_vertices_layer(
                 surface, viewport, theme, controller,
                 planning_mode=planning_mode, selected_entity=selected_entity,
             )
 
-            # Layer 5: Dynamic entities and combat tracer/AoE micro-animations.
+            # Layer 5: Dynamic pixel-art entities and combat micro-animations.
             if not planning_mode:
                 draw_convoy_entity(
                     surface, viewport, theme, controller,
                     self._overlay_cache, self.effects.anim_time,
+                    unit_sprites=self._pixel_units,
                 )
                 draw_ground_transports(
-                    surface, viewport, theme, controller, self._overlay_cache, self.effects
+                    surface, viewport, theme, controller,
+                    self._overlay_cache, self.effects,
+                    unit_sprites=self._pixel_units,
                 )
                 draw_helicopter_transports(
-                    surface, viewport, theme, controller, self._overlay_cache, self.effects
+                    surface, viewport, theme, controller,
+                    self._overlay_cache, self.effects,
+                    unit_sprites=self._pixel_units,
                 )
                 self.effects.draw_combat_effects(surface, viewport, self._overlay_cache)
 
@@ -281,7 +299,7 @@ class TacticalMapRenderer:
                         )
 
     # -------------------------------------------------------------------------
-    # Layer 2: Maze Graph G_M (Corridors & Maze Vertices)
+    # Layer 2: Maze Graph G_M (Pixel Armored Corridors & Maze Portals)
     # -------------------------------------------------------------------------
 
     def _draw_maze_layer(
@@ -295,10 +313,12 @@ class TacticalMapRenderer:
         planning_mode: bool,
         selected_entity: Optional[Tuple[str, str]],
     ) -> None:
-        """Render G_M corridors with dynamic danger coloring and maze vertices."""
+        """Render G_M pixel armored convoy roads and entry/exit/junction tiles."""
         maze = controller.maze_graph
         covered_ids: Set[str] = set(controller.planning_summary.get("covered_corridor_ids", []))
 
+        # Pass 1: Draw all armored pixel corridor road strips.
+        corridor_labels = []
         for corridor in maze.edges_by_id.values():
             cid = corridor.get_id()
             u_id, v_id = corridor.get_endpoints()
@@ -311,45 +331,71 @@ class TacticalMapRenderer:
             is_cov = cid in covered_ids
             is_sel = self._is_selected(selected_entity, {"CORRIDOR", "MAZE_EDGE"}, cid)
 
-            if planning_mode:
-                base_col = Palette.EMERALD if (show_coverage and is_cov) else (51, 65, 85)
+            self._pixel_world.draw_corridor(
+                surface,
+                p1,
+                p2,
+                danger_norm=self._normalize_danger(corridor),
+                planning_mode=planning_mode,
+                show_coverage=show_coverage,
+                is_covered=is_cov,
+                is_selected=is_sel,
+            )
+            corridor_labels.append((corridor, p1, p2, is_cov, is_sel))
+
+        # Pass 2: Draw pixel roundabouts and ENTRY/EXIT bunker gates seamlessly over joins.
+        for vertex in maze.vertices_by_id.values():
+            vid = vertex.get_id()
+            sx, sy = viewport.world_to_screen(*vertex.get_coords())
+            is_sel = self._is_selected(selected_entity, {"MAZE_VERTEX"}, vid)
+
+            if vertex.is_entry():
+                self._pixel_nodes.draw_maze_entry(
+                    surface, (sx, sy), anim_time=self.effects.anim_time, selected=is_sel
+                )
+                draw_centered_pill(
+                    surface, "< ENTRY", (sx, sy + 24), theme.fonts.get(11, mono=True, bold=True),
+                    text_color=Palette.FOREGROUND, bg_color=Palette.SURFACE,
+                    border_color=Palette.PRIMARY if is_sel else Palette.BORDER_STRONG,
+                    pad_x=7, pad_y=3, radius=5,
+                )
+            elif vertex.is_exit():
+                self._pixel_nodes.draw_maze_exit(
+                    surface, (sx, sy), anim_time=self.effects.anim_time, selected=is_sel
+                )
+                draw_centered_pill(
+                    surface, "EXIT >", (sx, sy + 24), theme.fonts.get(11, mono=True, bold=True),
+                    text_color=Palette.FOREGROUND, bg_color=Palette.DANGER,
+                    border_color=Palette.PRIMARY if is_sel else Palette.DANGER,
+                    pad_x=7, pad_y=3, radius=5,
+                )
             else:
-                base_col = danger_to_color(self._normalize_danger(corridor))
+                self._pixel_nodes.draw_maze_junction(surface, (sx, sy), selected=is_sel)
+                if is_sel or planning_mode:
+                    lbl = theme.fonts.mono_sm.render(vid, True, Palette.MUTED_TEXT)
+                    surface.blit(lbl, (sx - lbl.get_width() // 2, sy + 15))
 
-            road_w = 13
-            if is_sel:
-                pygame.draw.line(surface, Palette.PRIMARY, p1, p2, road_w + 6)
-                pygame.draw.circle(surface, Palette.PRIMARY, p1, (road_w + 6) // 2)
-                pygame.draw.circle(surface, Palette.PRIMARY, p2, (road_w + 6) // 2)
-            elif show_coverage and is_cov and not planning_mode:
-                pygame.draw.line(surface, Palette.AMBER, p1, p2, road_w + 4)
-
-            pygame.draw.line(surface, base_col, p1, p2, road_w)
-            pygame.draw.circle(surface, base_col, p1, road_w // 2)
-            pygame.draw.circle(surface, base_col, p2, road_w // 2)
-            draw_dashed_line(surface, Palette.CANVAS_BG, p1, p2, width=2, dash_len=4.0, gap_len=7.0)
-
+        # Pass 3: Draw corridor midpoint weight/length pills and coverage markers on top.
+        for corridor, p1, p2, is_cov, is_sel in corridor_labels:
+            cid = corridor.get_id()
             mid_x, mid_y = (p1[0] + p2[0]) // 2, (p1[1] + p2[1]) // 2
             if show_coverage and is_cov:
-                pygame.draw.circle(surface, Palette.AMBER, (mid_x, mid_y), 4)
-                pygame.draw.circle(surface, Palette.CANVAS_BG, (mid_x, mid_y), 4, 1)
+                pygame.draw.rect(surface, (7, 11, 10), pygame.Rect(mid_x - 4, mid_y - 4, 8, 8))
+                pygame.draw.rect(surface, Palette.AMBER, pygame.Rect(mid_x - 3, mid_y - 3, 6, 6))
 
             if planning_mode:
                 if is_sel:
                     lbl = f"{cid} · {corridor.length:.0f}m"
-                    p_brd = Palette.PRIMARY
-                    p_txt = Palette.PRIMARY
                     draw_centered_pill(
-                        surface, lbl, (mid_x, mid_y + 15), theme.fonts.mono_sm,
-                        text_color=p_txt, bg_color=Palette.SURFACE,
-                        border_color=p_brd, radius=6,
+                        surface, lbl, (mid_x, mid_y + 18), theme.fonts.mono_sm,
+                        text_color=Palette.PRIMARY, bg_color=Palette.SURFACE,
+                        border_color=Palette.PRIMARY, radius=6,
                     )
                 else:
-                    # Compact length tag below corridor avoids colliding with elevated towers.
                     p_brd = Palette.EMERALD if (show_coverage and is_cov) else Palette.BORDER
                     p_txt = Palette.FOREGROUND if (show_coverage and is_cov) else Palette.MUTED_TEXT
                     draw_centered_pill(
-                        surface, f"{corridor.length:.0f}m", (mid_x, mid_y + 14),
+                        surface, f"{corridor.length:.0f}m", (mid_x, mid_y + 17),
                         theme.fonts.get(10, mono=True), text_color=p_txt,
                         bg_color=Palette.SURFACE, border_color=p_brd,
                         pad_x=5, pad_y=1, radius=6,
@@ -359,45 +405,13 @@ class TacticalMapRenderer:
                 p_brd = Palette.PRIMARY if is_sel else (58, 74, 68)
                 p_txt = Palette.PRIMARY if is_sel else Palette.FOREGROUND
                 draw_centered_pill(
-                    surface, lbl, (mid_x, mid_y + 13), theme.fonts.mono_sm,
+                    surface, lbl, (mid_x, mid_y + 17), theme.fonts.mono_sm,
                     text_color=p_txt, bg_color=Palette.SURFACE,
                     border_color=p_brd, pad_x=5, pad_y=2, radius=7,
                 )
 
-        for vertex in maze.vertices_by_id.values():
-            vid = vertex.get_id()
-            sx, sy = viewport.world_to_screen(*vertex.get_coords())
-            is_sel = self._is_selected(selected_entity, {"MAZE_VERTEX"}, vid)
-
-            if vertex.is_entry():
-                pygame.draw.circle(surface, Palette.SURFACE, (sx, sy), 9)
-                pygame.draw.circle(surface, Palette.PRIMARY if is_sel else Palette.FOREGROUND, (sx, sy), 9, 2)
-                draw_centered_pill(
-                    surface, "< ENTRY", (sx, sy + 20), theme.fonts.get(11, mono=True, bold=True),
-                    text_color=Palette.FOREGROUND, bg_color=Palette.SURFACE,
-                    border_color=Palette.PRIMARY if is_sel else Palette.BORDER_STRONG,
-                    pad_x=7, pad_y=3, radius=5,
-                )
-            elif vertex.is_exit():
-                pygame.draw.circle(surface, Palette.DANGER, (sx, sy), 10)
-                pygame.draw.circle(surface, Palette.PRIMARY if is_sel else Palette.FOREGROUND, (sx, sy), 10, 2)
-                draw_centered_pill(
-                    surface, "EXIT >", (sx, sy + 20), theme.fonts.get(11, mono=True, bold=True),
-                    text_color=Palette.FOREGROUND, bg_color=Palette.DANGER,
-                    border_color=Palette.PRIMARY if is_sel else Palette.DANGER,
-                    pad_x=7, pad_y=3, radius=5,
-                )
-            else:
-                pygame.draw.circle(surface, Palette.SURFACE_ALT, (sx, sy), 6)
-                pygame.draw.circle(
-                    surface, Palette.PRIMARY if is_sel else Palette.SLATE, (sx, sy), 6, 2 if is_sel else 1
-                )
-                if is_sel or planning_mode:
-                    lbl = theme.fonts.mono_sm.render(vid, True, Palette.MUTED_TEXT)
-                    surface.blit(lbl, (sx - lbl.get_width() // 2, sy + 9))
-
     # -------------------------------------------------------------------------
-    # Layer 4: Elevated Graph G_E, MST T_E, Dynamic Bridges & Previews
+    # Layer 4: Elevated Graph G_E, MST T_E, Dynamic Pixel Bridges & Previews
     # -------------------------------------------------------------------------
 
     def _draw_elevated_edges_layer(
@@ -410,8 +424,9 @@ class TacticalMapRenderer:
         show_mst: bool,
         planning_mode: bool,
         selected_entity: Optional[Tuple[str, str]],
-    ) -> None:
-        """Render G_E paths, MST T_E emerald edges, and dynamic bridges."""
+    ) -> Tuple[list, list]:
+        """Render G_E pixel catwalks, MST skyways, and bridges; return deferred labels."""
+        del theme
         elevated = controller.elevated_graph
         mst_ids: Set[str] = (
             set(controller.mst_tree.edges_by_id.keys()) if controller.mst_tree is not None else set()
@@ -423,6 +438,8 @@ class TacticalMapRenderer:
         regular_edges = [e for e in elevated.edges_by_id.values() if not isinstance(e, Bridge)]
         bridge_edges = [e for e in elevated.edges_by_id.values() if isinstance(e, Bridge)]
 
+        # Regular elevated paths (catwalks / MST energy walkways / moto ramps).
+        mst_edge_pills = []
         for edge in regular_edges:
             u_id, v_id = edge.get_endpoints()
             u_v, v_v = elevated.get_vertex(u_id), elevated.get_vertex(v_id)
@@ -432,23 +449,21 @@ class TacticalMapRenderer:
             in_mst = edge.get_id() in mst_ids
 
             if show_mst and in_mst:
-                pygame.draw.line(surface, Palette.EMERALD, p1, p2, 4 if planning_mode else 3)
+                style = "MST"
                 if edge.walk_time is not None:
                     mid = ((p1[0] + p2[0]) // 2, (p1[1] + p2[1]) // 2)
-                    draw_centered_pill(
-                        surface, f"{edge.walk_time:.1f}s", mid,
-                        theme.fonts.get(11, mono=True, bold=True),
-                        text_color=Palette.PRIMARY_FG if planning_mode else Palette.EMERALD,
-                        bg_color=Palette.EMERALD if planning_mode else Palette.SURFACE,
-                        border_color=Palette.EMERALD, radius=8,
-                    )
+                    mst_edge_pills.append((mid, f"{edge.walk_time:.1f}s"))
             elif planning_mode and show_mst:
-                draw_dashed_line(surface, (43, 63, 56), p1, p2, width=2, dash_len=5.0, gap_len=5.0)
+                style = "DIM"
             elif edge.walk_time is None:
-                draw_dashed_line(surface, Palette.AMBER, p1, p2, width=2, dash_len=6.0, gap_len=5.0)
+                style = "MOTO_ONLY"
             else:
-                pygame.draw.line(surface, Palette.CYAN, p1, p2, 2)
+                style = "NORMAL"
 
+            self._pixel_world.draw_elevated_path(surface, p1, p2, style=style)
+
+        # Dynamic bridges (pixel truss bridges with abutments, cracks, or broken stumps).
+        bridge_cards = []
         for bridge in bridge_edges:
             bid = bridge.get_id()
             u_id, v_id = bridge.get_endpoints()
@@ -460,44 +475,79 @@ class TacticalMapRenderer:
             in_mst = bid in mst_ids
             is_sel = self._is_selected(selected_entity, {"BRIDGE", "ELEVATED_EDGE", "EDGE"}, bid)
 
-            if is_sel:
-                pygame.draw.line(surface, Palette.PRIMARY, p1, p2, 9)
-
+            restore_ratio = self.effects.get_bridge_restore_ratio(bid)
+            rebuild_progress = 0.0
             if not bridge.enabled:
+                rem = max(0.0, float(bridge.rebuild_timer))
+                rebuild_progress = max(
+                    0.0, min(1.0, 1.0 - (rem / max(1e-6, float(bridge.rebuild_time))))
+                )
                 self.effects.draw_collapsed_bridge_pulse(surface, overlay, rect, p1, p2)
                 has_overlay = True
-                self._draw_collapsed_bridge_card(surface, theme, bridge, mid, is_sel=is_sel)
-            else:
-                restore_ratio = self.effects.get_bridge_restore_ratio(bid)
-                if restore_ratio > 0.0:
-                    pygame.draw.line(
-                        overlay, (16, 185, 129, int(170 * restore_ratio)),
-                        (p1[0] - rect.x, p1[1] - rect.y), (p2[0] - rect.x, p2[1] - rect.y), 12,
-                    )
-                    has_overlay = True
-
-                b_col = (
-                    Palette.PRIMARY if restore_ratio > 0.0
-                    else (Palette.EMERALD if (show_mst and in_mst) else Palette.CYAN)
+            elif restore_ratio > 0.0:
+                pygame.draw.line(
+                    overlay, (16, 185, 129, int(170 * restore_ratio)),
+                    (p1[0] - rect.x, p1[1] - rect.y), (p2[0] - rect.x, p2[1] - rect.y), 14,
                 )
-                pygame.draw.line(surface, b_col, p1, p2, 4)
-                pygame.draw.line(surface, Palette.CANVAS_BG, p1, p2, 1)
+                has_overlay = True
 
-                if planning_mode and show_mst and in_mst and bridge.walk_time is not None:
-                    b_lbl = f"{bridge.walk_time:.1f}s · {bid}" if is_sel else f"{bridge.walk_time:.1f}s"
-                    draw_centered_pill(
-                        surface, b_lbl, mid,
-                        theme.fonts.get(11, mono=True, bold=True),
-                        text_color=Palette.PRIMARY_FG, bg_color=Palette.EMERALD,
-                        border_color=Palette.PRIMARY if is_sel else Palette.EMERALD, radius=8,
-                    )
-                else:
-                    self._draw_bridge_badge(
-                        surface, theme, bridge, mid, is_sel=is_sel, restored=restore_ratio > 0.0
-                    )
+            self._pixel_world.draw_bridge(
+                surface,
+                p1,
+                p2,
+                enabled=bool(bridge.enabled),
+                current_resistance=int(bridge.current_resistance),
+                max_resistance=int(bridge.max_resistance),
+                in_mst=in_mst,
+                show_mst=show_mst,
+                is_selected=is_sel,
+                restored=restore_ratio > 0.0,
+                anim_time=self.effects.anim_time,
+                rebuild_progress=rebuild_progress,
+            )
+            bridge_cards.append((bridge, mid, in_mst, is_sel, restore_ratio > 0.0))
 
         if has_overlay:
             surface.blit(overlay, rect.topleft)
+
+        return mst_edge_pills, bridge_cards
+
+    def _draw_elevated_edge_labels(
+        self,
+        surface: pygame.Surface,
+        theme: Theme,
+        *,
+        mst_edge_pills: list,
+        bridge_cards: list,
+        planning_mode: bool,
+        show_mst: bool,
+    ) -> None:
+        """Draw MST edge time pills and bridge badges cleanly above route previews."""
+        for mid, txt in mst_edge_pills:
+            draw_centered_pill(
+                surface, txt, mid,
+                theme.fonts.get(11, mono=True, bold=True),
+                text_color=Palette.PRIMARY_FG if planning_mode else Palette.EMERALD,
+                bg_color=Palette.EMERALD if planning_mode else Palette.SURFACE,
+                border_color=Palette.EMERALD, radius=8,
+            )
+
+        for bridge, mid, in_mst, is_sel, restored in bridge_cards:
+            if not bridge.enabled:
+                self._draw_collapsed_bridge_card(surface, theme, bridge, mid, is_sel=is_sel)
+            elif planning_mode and show_mst and in_mst and bridge.walk_time is not None:
+                bid = bridge.get_id()
+                b_lbl = f"{bridge.walk_time:.1f}s · {bid}" if is_sel else f"{bridge.walk_time:.1f}s"
+                draw_centered_pill(
+                    surface, b_lbl, mid,
+                    theme.fonts.get(11, mono=True, bold=True),
+                    text_color=Palette.PRIMARY_FG, bg_color=Palette.EMERALD,
+                    border_color=Palette.PRIMARY if is_sel else Palette.EMERALD, radius=8,
+                )
+            else:
+                self._draw_bridge_badge(
+                    surface, theme, bridge, mid, is_sel=is_sel, restored=restored
+                )
 
     def _draw_bridge_badge(
         self,
@@ -563,33 +613,44 @@ class TacticalMapRenderer:
     def _draw_route_preview(
         self, surface: pygame.Surface, viewport: Viewport2D, elevated: Any, route: Sequence[str]
     ) -> None:
-        """Draw animated lime dashed preview of a pending Dijkstra ground route."""
+        """Draw animated lime pixel chevron preview of a pending Dijkstra ground route."""
         pts = [
             viewport.world_to_screen(*v.get_coords())
             for vid in route if (v := elevated.get_vertex(vid)) is not None
         ]
-        phase = (self.effects.anim_time * 42.0) % 16.0
-        for idx in range(len(pts) - 1):
-            draw_dashed_line(
-                surface, Palette.PRIMARY, pts[idx], pts[idx + 1],
-                width=4, dash_len=9.0, gap_len=7.0, phase=phase,
-            )
-            draw_arrowhead(surface, Palette.PRIMARY, pts[idx], pts[idx + 1], size=7.0)
+        self._pixel_world.draw_pixel_route_preview(
+            surface, pts, anim_time=self.effects.anim_time
+        )
 
     def _draw_air_preview(
         self, surface: pygame.Surface, viewport: Viewport2D, elevated: Any, air: Tuple[str, str]
     ) -> None:
-        """Draw animated violet dashed preview of a pending helicopter flight."""
+        """Draw animated violet pixel flight beacon preview for a pending helicopter flight."""
         src_v, dst_v = elevated.get_vertex(air[0]), elevated.get_vertex(air[1])
         if src_v is None or dst_v is None:
             return
         p1, p2 = viewport.world_to_screen(*src_v.get_coords()), viewport.world_to_screen(*dst_v.get_coords())
-        draw_dashed_line(
-            surface, Palette.VIOLET, p1, p2, width=3, dash_len=8.0, gap_len=8.0,
-            phase=(self.effects.anim_time * 48.0) % 16.0,
+        self._pixel_world.draw_pixel_air_preview(
+            surface, p1, p2, anim_time=self.effects.anim_time
         )
-        pygame.draw.circle(surface, Palette.VIOLET, p2, 16, 2)
-        draw_arrowhead(surface, Palette.VIOLET, p1, p2, size=8.0)
+
+    def _draw_selection_brackets(
+        self,
+        surface: pygame.Surface,
+        center: Tuple[int, int],
+        *,
+        radius: int,
+    ) -> None:
+        """Draw crisp pulsing pixel-art acid-lime selection corner brackets."""
+        pulse = int(round(2.0 * math.sin(self.effects.anim_time * 5.5)))
+        r = radius + pulse
+        sx, sy = center
+        arm = 7
+        for dx_s, dy_s in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            cx = sx + dx_s * r
+            cy = sy + dy_s * r
+            pygame.draw.line(surface, Palette.PRIMARY, (cx, cy), (cx - dx_s * arm, cy), 2)
+            pygame.draw.line(surface, Palette.PRIMARY, (cx, cy), (cx, cy - dy_s * arm), 2)
 
     def _draw_elevated_vertices_layer(
         self,
@@ -601,9 +662,17 @@ class TacticalMapRenderer:
         planning_mode: bool,
         selected_entity: Optional[Tuple[str, str]],
     ) -> None:
-        """Render BASE, active Towers, HELIPAD, TRANSIT, and TOWER_CANDIDATE nodes."""
+        """Render pixel-art BASE HQ, Towers, Helipads, Transit hubs, and Candidates."""
         elevated = controller.elevated_graph
         active_towers = {t.get_id() for t in elevated.get_active_towers()}
+
+        # Compute convoy screen position once so armed pixel turrets track it smoothly.
+        convoy_screen: Optional[Tuple[int, int]] = None
+        if not planning_mode and controller.convoy.get_alive_units():
+            cx_w, cy_w = controller.convoy.get_current_position(controller.maze_graph)
+            convoy_screen = viewport.world_to_screen(cx_w, cy_w)
+
+        active_shots = self.effects.active_effects
 
         for vertex in elevated.vertices_by_id.values():
             vid = vertex.get_id()
@@ -613,35 +682,46 @@ class TacticalMapRenderer:
                 selected_entity, {"ELEVATED_VERTEX", "TOWER", "BASE", "VERTEX"}, vid
             )
 
-            if is_sel:
-                pulse_r = 20 + int(round(2.5 * math.sin(self.effects.anim_time * 5.0)))
-                pygame.draw.circle(surface, Palette.PRIMARY, (sx, sy), pulse_r, 2)
-
             if pos_type == "BASE":
-                pygame.draw.circle(surface, Palette.SURFACE, (sx, sy), 15)
-                pygame.draw.circle(surface, Palette.CYAN, (sx, sy), 15, 2)
-                draw_home_icon(surface, (sx, sy), Palette.CYAN, size=7)
+                if is_sel:
+                    self._draw_selection_brackets(surface, (sx, sy - 2), radius=24)
+                self._pixel_nodes.draw_base(
+                    surface, (sx, sy), anim_time=self.effects.anim_time, selected=is_sel
+                )
                 cnt = len(vertex.stationed_soldiers)
                 draw_centered_pill(
                     surface, "BASE" if (planning_mode and cnt == 0) else f"BASE · {cnt} sold.",
-                    (sx, sy - 27), theme.fonts.get(11, mono=True, bold=True),
+                    (sx, sy - 31), theme.fonts.get(11, mono=True, bold=True),
                     text_color=Palette.CYAN, bg_color=Palette.SURFACE,
                     border_color=Palette.PRIMARY if is_sel else Palette.CYAN, pad_x=7, pad_y=3,
                 )
             elif vid in active_towers or pos_type == "TOWER":
-                stationed = len(vertex.stationed_soldiers)
+                if is_sel:
+                    self._draw_selection_brackets(surface, (sx, sy - 3), radius=22)
+
+                stationed_list = list(vertex.stationed_soldiers)
+                stationed = len(stationed_list)
                 max_cap = int(getattr(vertex, "max_capacity", 3))
                 reserved = int(getattr(vertex, "reserved_slots", 0))
-                fill = Palette.EMERALD if planning_mode else Palette.SURFACE_ALT
-                brd = (
-                    Palette.PRIMARY if (is_sel or stationed > 0)
-                    else (Palette.FOREGROUND if planning_mode else Palette.EMERALD)
+
+                vx_w, vy_w = vertex.get_coords()
+                is_firing = any(
+                    eff.elapsed < 0.14
+                    and abs(eff.origin_world[0] - vx_w) < 1e-4
+                    and abs(eff.origin_world[1] - vy_w) < 1e-4
+                    for eff in active_shots
                 )
-                draw_panel(
-                    surface, pygame.Rect(sx - 13, sy - 13, 26, 26),
-                    bg_color=fill, border_color=brd, border_width=2, radius=7,
+                self._pixel_towers.draw_tower(
+                    surface,
+                    (sx, sy),
+                    anim_time=self.effects.anim_time,
+                    stationed_soldiers=stationed_list,
+                    reserved_slots=reserved,
+                    planning_mode=planning_mode,
+                    selected=is_sel,
+                    target_screen_pos=convoy_screen,
+                    is_firing=is_firing,
                 )
-                draw_tower_icon(surface, (sx, sy), Palette.PRIMARY_FG if planning_mode else brd)
 
                 if not planning_mode:
                     px0 = sx - (max_cap * 9 - 3) // 2
@@ -664,29 +744,46 @@ class TacticalMapRenderer:
                     p_brd = p_fg
 
                 draw_centered_pill(
-                    surface, lbl, (sx, sy - 26), theme.fonts.get(11, mono=True, bold=True),
+                    surface, lbl, (sx, sy - 31), theme.fonts.get(11, mono=True, bold=True),
                     text_color=p_fg, bg_color=p_bg, border_color=p_brd, pad_x=7, pad_y=3,
                 )
             elif pos_type == "HELIPAD":
-                pygame.draw.circle(surface, Palette.SURFACE, (sx, sy), 11)
-                pygame.draw.circle(surface, Palette.PRIMARY if is_sel else Palette.VIOLET, (sx, sy), 11, 2)
-                h_txt = theme.fonts.get(11, mono=True, bold=True).render("H", True, Palette.VIOLET)
-                surface.blit(h_txt, h_txt.get_rect(center=(sx, sy)))
-                lbl = theme.fonts.mono_sm.render(vid, True, Palette.MUTED_TEXT)
-                surface.blit(lbl, (sx - lbl.get_width() // 2, sy + 14))
-            elif pos_type == "TOWER_CANDIDATE":
-                pygame.draw.circle(surface, Palette.SURFACE_ALT, (sx, sy), 8)
-                pygame.draw.circle(
-                    surface, Palette.PRIMARY if is_sel else Palette.SUBTLE_TEXT, (sx, sy), 8, 2 if is_sel else 1
+                if is_sel:
+                    self._draw_selection_brackets(surface, (sx, sy), radius=20)
+                self._pixel_nodes.draw_helipad(
+                    surface, (sx, sy), anim_time=self.effects.anim_time, selected=is_sel
                 )
-                lbl = theme.fonts.mono_sm.render(vid, True, Palette.MUTED_TEXT)
-                surface.blit(lbl, (sx - lbl.get_width() // 2, sy - 20))
+                draw_centered_pill(
+                    surface, vid, (sx, sy + 24), theme.fonts.mono_sm,
+                    text_color=Palette.VIOLET if is_sel else Palette.MUTED_TEXT,
+                    bg_color=Palette.SURFACE,
+                    border_color=Palette.PRIMARY if is_sel else Palette.BORDER,
+                    pad_x=5, pad_y=1, radius=4,
+                )
+            elif pos_type == "TOWER_CANDIDATE":
+                if is_sel:
+                    self._draw_selection_brackets(surface, (sx, sy), radius=18)
+                self._pixel_nodes.draw_tower_candidate(surface, (sx, sy), selected=is_sel)
+                draw_centered_pill(
+                    surface, vid, (sx, sy - 22), theme.fonts.mono_sm,
+                    text_color=Palette.PRIMARY if is_sel else Palette.MUTED_TEXT,
+                    bg_color=Palette.SURFACE,
+                    border_color=Palette.PRIMARY if is_sel else Palette.BORDER,
+                    pad_x=5, pad_y=1, radius=4,
+                )
             else:
-                pts = [(sx, sy - 7), (sx + 7, sy), (sx, sy + 7), (sx - 7, sy)]
-                pygame.draw.polygon(surface, Palette.SURFACE_ALT, pts)
-                pygame.draw.polygon(surface, Palette.PRIMARY if is_sel else Palette.CYAN, pts, 2 if is_sel else 1)
-                lbl = theme.fonts.mono_sm.render(vid, True, Palette.SUBTLE_TEXT)
-                surface.blit(lbl, (sx - lbl.get_width() // 2, sy + 10))
+                if is_sel:
+                    self._draw_selection_brackets(surface, (sx, sy), radius=16)
+                self._pixel_nodes.draw_transit(
+                    surface, (sx, sy), anim_time=self.effects.anim_time, selected=is_sel
+                )
+                draw_centered_pill(
+                    surface, vid, (sx, sy + 20), theme.fonts.mono_sm,
+                    text_color=Palette.CYAN if is_sel else Palette.MUTED_TEXT,
+                    bg_color=Palette.SURFACE,
+                    border_color=Palette.PRIMARY if is_sel else Palette.BORDER,
+                    pad_x=5, pad_y=1, radius=4,
+                )
 
     @staticmethod
     def _normalize_danger(corridor: Any) -> float:
