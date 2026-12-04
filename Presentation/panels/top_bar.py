@@ -253,12 +253,12 @@ class TopHudBar:
         )
         draw_progress_bar(
             surface,
-            pygame.Rect(self._clock_area.x, self._clock_area.y + 25, self._clock_area.width, 7),
+            pygame.Rect(self._clock_area.x, self._clock_area.y + 25, self._clock_area.width, 6),
             ratio,
             fill_color=Palette.PRIMARY,
             track_color=Palette.MUTED_BG,
             border_color=Palette.BORDER,
-            radius=4,
+            radius=2,
         )
 
         # 3. Speed multiplier buttons (0.5x | 1x | 2x | 4x).
@@ -402,8 +402,8 @@ class TopHudBar:
 
     @staticmethod
     def _sync_overlay_button(button: Button, is_on: bool) -> None:
-        """Apply Banani active/inactive emerald pill styling to an overlay toggle button."""
-        button.active = is_on
+        """Apply Banani soft-emerald (ON) vs subtle ghost (OFF) overlay pill styling."""
+        button.active = False
         button.variant = "emerald" if is_on else "ghost"
 
     def _handle_toggle_mst(self) -> None:
