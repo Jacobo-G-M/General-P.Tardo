@@ -44,7 +44,7 @@ def _draw_metric_pair(
 def measure_tower_card_height(
     selection: Dict[str, Any], theme: Theme, card_width: int
 ) -> int:
-    """Compute exact pixel height of a TowerDetailCard including wrapped chips.
+    """Compute exact pixel height of a compact TowerDetailCard including chips.
 
     Args:
         selection: One entry from ``controller.planning_summary["selections"]``.
@@ -60,9 +60,9 @@ def measure_tower_card_height(
         or []
     )
     if not chips:
-        return 94
+        return 64
     rows = _count_chip_rows(chips, theme.fonts.mono_sm, max(60, card_width - 24))
-    return 92 + rows * 23
+    return 66 + rows * 23
 
 
 def draw_tower_detail_card(
@@ -73,7 +73,7 @@ def draw_tower_detail_card(
     *,
     is_selected: bool = False,
 ) -> None:
-    """Render one Banani TowerDetailCard (rank, S(p), z, R_v, C(p), D_T, and chips).
+    """Render a compact TowerDetailCard (rank, ID, score, height z, and corridors).
 
     Args:
         surface: Target Pygame surface.
@@ -96,11 +96,8 @@ def draw_tower_detail_card(
     tower_id = str(selection.get("tower_id", "TOWER"))
     score = float(selection.get("score", 0.0))
     height_z = float(selection.get("height", 0.0))
-    radius_rv = float(selection.get("surveillance_radius", 0.0))
-    marginal_c = float(selection.get("marginal_coverage_length", 0.0))
-    tree_dist = float(selection.get("tree_distance", 0.0))
 
-    # Top row: #rank badge, tower ID, and emerald score S(p) with crosshair glyph.
+    # Top row: #rank badge, tower ID, and emerald score with crosshair glyph.
     rank_badge = draw_badge(
         surface,
         f"#{iteration}",
@@ -121,8 +118,8 @@ def draw_tower_detail_card(
         (rank_badge.right + 8, rank_badge.centery - tid_surf.get_height() // 2),
     )
 
-    score_surf = theme.fonts.get(12, mono=True, bold=True).render(
-        f"S={score:.2f}", True, Palette.EMERALD
+    score_surf = theme.fonts.get(11, mono=True, bold=True).render(
+        f"Puntaje {score:.2f}", True, Palette.EMERALD
     )
     sx = card_rect.right - pad_x - score_surf.get_width()
     sy = rank_badge.centery - score_surf.get_height() // 2
@@ -133,22 +130,19 @@ def draw_tower_detail_card(
     pygame.draw.line(surface, Palette.EMERALD, (cx - 6, cy), (cx + 6, cy), 1)
     pygame.draw.line(surface, Palette.EMERALD, (cx, cy - 6), (cx, cy + 6), 1)
 
-    # 2x2 metrics grid: Altura z | Radio R_v / C(p) nuevo | D_T(B,p).
-    col_gap = 18
-    col_w = (card_rect.width - pad_x * 2 - col_gap) // 2
+    # Compact combat-relevant elevation metric row (Altura z).
     left_x = card_rect.x + pad_x
-    right_x = left_x + col_w + col_gap
-    row1_y = card_rect.y + 40
-    row2_y = card_rect.y + 59
-
-    # Subtle vertical hairline separating left and right metric columns.
-    div_x = left_x + col_w + col_gap // 2
-    pygame.draw.line(surface, Palette.BORDER, (div_x, row1_y + 1), (div_x, row2_y + 13), 1)
-
-    _draw_metric_pair(surface, theme, left_x, row1_y, col_w, "Altura z", f"z={height_z:.1f}m", Palette.FOREGROUND)
-    _draw_metric_pair(surface, theme, right_x, row1_y, col_w, "Radio R_v", f"R_v={radius_rv:.1f}m", Palette.FOREGROUND)
-    _draw_metric_pair(surface, theme, left_x, row2_y, col_w, "C(p) nuevo", f"{marginal_c:.1f}m", Palette.TEAL)
-    _draw_metric_pair(surface, theme, right_x, row2_y, col_w, "D_T(B,p)", f"{tree_dist:.1f}s", Palette.FOREGROUND)
+    row_w = card_rect.width - pad_x * 2
+    _draw_metric_pair(
+        surface,
+        theme,
+        left_x,
+        card_rect.y + 38,
+        row_w,
+        "Altura z",
+        f"{height_z:.1f}m",
+        Palette.FOREGROUND,
+    )
 
     # Wrapped emerald corridor chips.
     chips = list(
@@ -158,7 +152,7 @@ def draw_tower_detail_card(
     )
     if chips:
         chip_x = left_x
-        chip_y = card_rect.y + 82
+        chip_y = card_rect.y + 58
         max_x = card_rect.right - pad_x
         for cid in chips:
             chip_w = theme.fonts.mono_sm.size(cid)[0] + 14
