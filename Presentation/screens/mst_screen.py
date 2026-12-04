@@ -285,7 +285,8 @@ class MstScreen(BaseScreen):
         )
 
     def _draw_footer(self, surface: pygame.Surface, ctrl: Optional[Any]) -> None:
-        """Render the bottom keyboard shortcut guide and commander consensus line."""
+        """Render the bottom keyboard shortcut guide."""
+        del ctrl
         theme = self.app.theme
         ftr = self._footer_rect
 
@@ -295,18 +296,3 @@ class MstScreen(BaseScreen):
         )
         left_surf = theme.fonts.mono_sm.render(left_txt, True, Palette.MUTED_TEXT)
         surface.blit(left_surf, (ftr.x + 4, ftr.centery - left_surf.get_height() // 2))
-
-        if ctrl is not None:
-            sel_n = len(ctrl.planning_summary.get("selections", []))
-            k_max = int(ctrl.config.k_max_towers)
-            right_txt = (
-                f"Floyd § Warshall § Kruskal — consenso de comandantes: "
-                f"APROBADO {sel_n}/{k_max}"
-            )
-        else:
-            right_txt = "Floyd § Warshall § Kruskal — esperando escenario JSON"
-        right_surf = theme.fonts.mono_sm.render(right_txt, True, Palette.MUTED_TEXT)
-        surface.blit(
-            right_surf,
-            (ftr.right - right_surf.get_width() - 4, ftr.centery - right_surf.get_height() // 2),
-        )
