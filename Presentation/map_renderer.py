@@ -271,10 +271,14 @@ class TacticalMapRenderer:
                     r_px, width=2 if is_sel else 1, dash_px=7.0, gap_px=5.0,
                 )
                 if is_sel:
-                    tag = theme.fonts.mono_sm.render(f"R_ef={r_ef:.1f}", True, ring_rgb)
-                    tx, ty = sx - tag.get_width() // 2, sy - r_px - tag.get_height() - 2
-                    if rect.collidepoint(tx, ty):
-                        surface.blit(tag, (tx, ty))
+                    lx = sx + int(round(r_px * 0.68))
+                    ly = sy - int(round(r_px * 0.68))
+                    if rect.collidepoint(lx, ly):
+                        draw_centered_pill(
+                            surface, f"R_ef={r_ef:.1f}", (lx, ly), theme.fonts.mono_sm,
+                            text_color=ring_rgb, bg_color=Palette.SURFACE,
+                            border_color=ring_rgb, pad_x=5, pad_y=1, radius=5,
+                        )
 
     # -------------------------------------------------------------------------
     # Layer 2: Maze Graph G_M (Corridors & Maze Vertices)
@@ -331,19 +335,34 @@ class TacticalMapRenderer:
                 pygame.draw.circle(surface, Palette.CANVAS_BG, (mid_x, mid_y), 4, 1)
 
             if planning_mode:
-                lbl = f"{cid} · {corridor.length:.0f}m"
-                p_brd = Palette.EMERALD if (show_coverage and is_cov) else Palette.BORDER
-                p_txt = Palette.FOREGROUND if (show_coverage and is_cov) else Palette.MUTED_TEXT
+                if is_sel:
+                    lbl = f"{cid} · {corridor.length:.0f}m"
+                    p_brd = Palette.PRIMARY
+                    p_txt = Palette.PRIMARY
+                    draw_centered_pill(
+                        surface, lbl, (mid_x, mid_y + 15), theme.fonts.mono_sm,
+                        text_color=p_txt, bg_color=Palette.SURFACE,
+                        border_color=p_brd, radius=6,
+                    )
+                else:
+                    # Compact length tag below corridor avoids colliding with elevated towers.
+                    p_brd = Palette.EMERALD if (show_coverage and is_cov) else Palette.BORDER
+                    p_txt = Palette.FOREGROUND if (show_coverage and is_cov) else Palette.MUTED_TEXT
+                    draw_centered_pill(
+                        surface, f"{corridor.length:.0f}m", (mid_x, mid_y + 14),
+                        theme.fonts.get(10, mono=True), text_color=p_txt,
+                        bg_color=Palette.SURFACE, border_color=p_brd,
+                        pad_x=5, pad_y=1, radius=6,
+                    )
             else:
                 lbl = f"w={corridor.current_weight:.1f}"
                 p_brd = Palette.PRIMARY if is_sel else (58, 74, 68)
                 p_txt = Palette.PRIMARY if is_sel else Palette.FOREGROUND
-
-            draw_centered_pill(
-                surface, lbl, (mid_x, mid_y - (18 if planning_mode else 10)),
-                theme.fonts.mono_sm, text_color=p_txt, bg_color=Palette.SURFACE,
-                border_color=p_brd, radius=7,
-            )
+                draw_centered_pill(
+                    surface, lbl, (mid_x, mid_y + 13), theme.fonts.mono_sm,
+                    text_color=p_txt, bg_color=Palette.SURFACE,
+                    border_color=p_brd, pad_x=5, pad_y=2, radius=7,
+                )
 
         for vertex in maze.vertices_by_id.values():
             vid = vertex.get_id()
@@ -465,8 +484,9 @@ class TacticalMapRenderer:
                 pygame.draw.line(surface, Palette.CANVAS_BG, p1, p2, 1)
 
                 if planning_mode and show_mst and in_mst and bridge.walk_time is not None:
+                    b_lbl = f"{bridge.walk_time:.1f}s · {bid}" if is_sel else f"{bridge.walk_time:.1f}s"
                     draw_centered_pill(
-                        surface, f"{bridge.walk_time:.1f}s · {bid}", mid,
+                        surface, b_lbl, mid,
                         theme.fonts.get(11, mono=True, bold=True),
                         text_color=Palette.PRIMARY_FG, bg_color=Palette.EMERALD,
                         border_color=Palette.PRIMARY if is_sel else Palette.EMERALD, radius=8,
@@ -535,9 +555,9 @@ class TacticalMapRenderer:
         draw_close_x_icon(surface, (box.x + 9, box.y + 9), Palette.DANGER)
         surface.blit(label, (box.x + 17, box.y + 3))
         draw_progress_bar(
-            surface, pygame.Rect(box.x + 7, box.bottom - 8, box.width - 14, 4), progress,
+            surface, pygame.Rect(box.x + 7, box.bottom - 9, box.width - 14, 5), progress,
             fill_color=lerp_color(Palette.DANGER, Palette.AMBER, progress),
-            track_color=Palette.SURFACE, border_color=None, radius=2,
+            track_color=Palette.BACKGROUND, border_color=(110, 38, 42), radius=2,
         )
 
     def _draw_route_preview(
@@ -604,7 +624,7 @@ class TacticalMapRenderer:
                 cnt = len(vertex.stationed_soldiers)
                 draw_centered_pill(
                     surface, "BASE" if (planning_mode and cnt == 0) else f"BASE · {cnt} sold.",
-                    (sx, sy + 26), theme.fonts.get(11, mono=True, bold=True),
+                    (sx, sy - 27), theme.fonts.get(11, mono=True, bold=True),
                     text_color=Palette.CYAN, bg_color=Palette.SURFACE,
                     border_color=Palette.PRIMARY if is_sel else Palette.CYAN, pad_x=7, pad_y=3,
                 )
