@@ -40,9 +40,9 @@ class MstPanel:
         *,
         on_select_tower: Optional[Callable[[str], None]] = None,
         on_toggle_change: Optional[Callable[[], None]] = None,
-        initial_show_mst: bool = True,
-        initial_show_coverage: bool = True,
-        initial_show_surveillance: bool = True,
+        initial_show_mst: bool = False,
+        initial_show_coverage: bool = False,
+        initial_show_surveillance: bool = False,
     ) -> None:
         """Initialize the MST summary panel, scroll viewport, and overlay toggles.
 
