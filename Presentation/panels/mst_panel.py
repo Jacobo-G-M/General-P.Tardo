@@ -30,7 +30,7 @@ class MstPanel:
     controls.
     """
 
-    HEADER_HEIGHT: int = 84
+    HEADER_HEIGHT: int = 48
     KPI_SECTION_HEIGHT: int = 112
     FOOTER_HEIGHT: int = 104
 
@@ -183,7 +183,7 @@ class MstPanel:
         self._draw_footer_toggles(surface, theme)
 
     def _draw_header(self, surface: pygame.Surface, theme: Theme, k_max: int) -> None:
-        """Render panel title, Prim badge, and scoring formula box."""
+        """Render panel title and Prim badge."""
         r, pad = self.rect, 16
         title = theme.fonts.subheading.render(
             "Propuesta Defensiva (MST T_E)", True, Palette.FOREGROUND
@@ -197,15 +197,6 @@ class MstPanel:
             text_color=Palette.EMERALD, bg_color=Palette.EMERALD_SOFT,
             border_color=Palette.EMERALD, pad_x=8, pad_y=3, radius=5,
         )
-
-        formula_rect = pygame.Rect(r.x + pad, r.y + 44, r.width - pad * 2, 28)
-        draw_panel(surface, formula_rect, bg_color=Palette.INPUT_BG, border_color=Palette.BORDER, radius=6)
-        sigma = theme.fonts.get(12, mono=True, bold=True).render("S", True, Palette.PRIMARY)
-        formula = theme.fonts.mono_sm.render(
-            "S(p) = C(p) / (1 + D_T(B, p) / D_0)", True, Palette.FOREGROUND
-        )
-        surface.blit(sigma, (formula_rect.x + 10, formula_rect.centery - sigma.get_height() // 2))
-        surface.blit(formula, (formula_rect.x + 26, formula_rect.centery - formula.get_height() // 2))
 
         sep_y = r.y + self.HEADER_HEIGHT - 1
         pygame.draw.line(surface, Palette.BORDER, (r.x + 1, sep_y), (r.right - 1, sep_y), 1)
