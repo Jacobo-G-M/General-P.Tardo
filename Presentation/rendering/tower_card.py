@@ -134,12 +134,16 @@ def draw_tower_detail_card(
     pygame.draw.line(surface, Palette.EMERALD, (cx, cy - 6), (cx, cy + 6), 1)
 
     # 2x2 metrics grid: Altura z | Radio R_v / C(p) nuevo | D_T(B,p).
-    col_gap = 14
+    col_gap = 18
     col_w = (card_rect.width - pad_x * 2 - col_gap) // 2
     left_x = card_rect.x + pad_x
     right_x = left_x + col_w + col_gap
     row1_y = card_rect.y + 40
     row2_y = card_rect.y + 59
+
+    # Subtle vertical hairline separating left and right metric columns.
+    div_x = left_x + col_w + col_gap // 2
+    pygame.draw.line(surface, Palette.BORDER, (div_x, row1_y + 1), (div_x, row2_y + 13), 1)
 
     _draw_metric_pair(surface, theme, left_x, row1_y, col_w, "Altura z", f"z={height_z:.1f}m", Palette.FOREGROUND)
     _draw_metric_pair(surface, theme, right_x, row1_y, col_w, "Radio R_v", f"R_v={radius_rv:.1f}m", Palette.FOREGROUND)
