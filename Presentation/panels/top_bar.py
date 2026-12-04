@@ -58,9 +58,9 @@ class TopHudBar:
         self._on_load_json: Optional[Callable[[], None]] = on_load_json
 
         # Exposed overlay states synchronized automatically with SimulationScreen.
-        self.show_mst: bool = True
-        self.show_coverage: bool = True
-        self.show_ranges: bool = True
+        self.show_mst: bool = False
+        self.show_coverage: bool = False
+        self.show_ranges: bool = False
 
         # Playback controls.
         self._play_btn: Button = Button(
