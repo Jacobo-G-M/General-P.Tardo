@@ -116,9 +116,9 @@ class SimulationScreen(BaseScreen):
         self.log_panel: ExplanatoryLogPanel = ExplanatoryLogPanel(rect=self.log_rect)
 
         # Shared map overlay toggle states (used by TopHudBar / TacticalMapRenderer).
-        self.show_mst_overlay: bool = True
-        self.show_coverage_overlay: bool = True
-        self.show_ranges_overlay: bool = True
+        self.show_mst_overlay: bool = False
+        self.show_coverage_overlay: bool = False
+        self.show_ranges_overlay: bool = False
 
         # Optional Teammate 1 components.
         self._file_dialog: Optional[Any] = (
