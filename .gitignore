@@ -226,3 +226,5 @@ __marimo__/
 local_guides/
 tests/
 GUIA.md
+EXPLICACION.md
+*.pdf
