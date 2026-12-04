@@ -1,4 +1,4 @@
-"""Modular 2D rendering primitives, micro-animations, and entity drawers."""
+"""Modular 2D rendering primitives, pixel-art atlases, micro-animations, and entities."""
 
 from Presentation.rendering.draw_helpers import (
     AlphaOverlayCache,
@@ -23,6 +23,12 @@ from Presentation.rendering.map_entities import (
     draw_helicopter_transports,
     draw_planning_hud_overlays,
 )
+from Presentation.rendering.pixel_assets import (
+    PixelNodeSpriteRenderer,
+    PixelTowerSpriteRenderer,
+    PixelUnitSpriteRenderer,
+)
+from Presentation.rendering.pixel_roads import PixelWorldMapRenderer
 from Presentation.rendering.tower_card import (
     draw_tower_detail_card,
     measure_tower_card_height,
@@ -30,6 +36,10 @@ from Presentation.rendering.tower_card import (
 
 __all__ = [
     "AlphaOverlayCache",
+    "PixelNodeSpriteRenderer",
+    "PixelTowerSpriteRenderer",
+    "PixelUnitSpriteRenderer",
+    "PixelWorldMapRenderer",
     "TacticalEffectsLayer",
     "draw_arrowhead",
     "draw_centered_pill",
