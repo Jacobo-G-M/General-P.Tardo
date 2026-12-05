@@ -66,7 +66,7 @@ class MstPanel:
 
         self._mst_toggle: ToggleSwitch = ToggleSwitch(
             rect=pygame.Rect(0, 0, 100, 24),
-            label="Mostrar rutas mínimas",
+            label="Mostrar rutas mínimas (T_E)",
             checked=bool(initial_show_mst),
             on_toggle=self._notify_toggle,
         )
