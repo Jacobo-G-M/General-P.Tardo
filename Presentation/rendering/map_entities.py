@@ -317,25 +317,14 @@ def draw_planning_hud_overlays(
     theme: Theme,
     controller: Any,
 ) -> None:
-    """Render Banani Vista 2 corner status pills, dot legend, and coverage footer."""
+    """Render planning canvas dot legend and zoom indicator."""
+    del controller
     rect = viewport.rect
     font_sm = theme.fonts.mono_sm
 
-    b1 = draw_badge(
-        surface, "PLANO COMPARTIDO · G_M + G_E", (rect.x + 14, rect.y + 12), font_sm,
-        text_color=Palette.FOREGROUND, bg_color=Palette.SURFACE,
-        border_color=Palette.BORDER, pad_x=8, pad_y=4, radius=5,
-    )
-    draw_badge(
-        surface, f"T_E BLOQUEADO · t={controller.logical_clock:.2f}s",
-        (b1.right + 8, rect.y + 12), font_sm, text_color=Palette.EMERALD,
-        bg_color=Palette.EMERALD_SOFT, border_color=Palette.EMERALD,
-        pad_x=8, pad_y=4, radius=5,
-    )
-
     lx, ly = rect.right - 14, rect.y + 20
     for color, label in reversed(
-        [(Palette.SLATE, "G_M"), (Palette.EMERALD, "T_E"), (Palette.AMBER, "Vigilado")]
+        [(Palette.SLATE, "Laberinto"), (Palette.EMERALD, "Red mínima"), (Palette.AMBER, "Vigilado")]
     ):
         txt = font_sm.render(label, True, Palette.MUTED_TEXT)
         lx -= txt.get_width()
