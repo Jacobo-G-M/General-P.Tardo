@@ -345,7 +345,7 @@ def draw_planning_hud_overlays(
         lx -= 12
 
     scale_lbl = font_sm.render(
-        f"ZOOM {int(round(viewport.zoom * 100.0))}% · RETÍCULA 28px", True, Palette.MUTED_TEXT
+        f"ZOOM {int(round(viewport.zoom * 100.0))}%", True, Palette.MUTED_TEXT
     )
     surface.blit(scale_lbl, (rect.x + 16, rect.bottom - 24))
 
