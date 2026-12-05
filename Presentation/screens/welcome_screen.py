@@ -1,4 +1,4 @@
-"""Welcome and validated JSON scenario loader screen (Banani Vista 1)."""
+"""Welcome and validated JSON scenario loader screen (Vista 1)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 class WelcomeScreen(BaseScreen):
     """Initial command-center screen for selecting and validating a JSON scenario.
 
-    Faithfully translates ``banani_views/vista1_inicio.html`` into native 2D Pygame:
+    Implements the initial command-center view in native 2D Pygame:
     - Cached tactical obsidian background with radial glows, dual coordinate grid,
       decorative vector graph topology, and corner telemetry coordinates.
     - Top command header bar and university phase badge.
@@ -141,7 +141,7 @@ class WelcomeScreen(BaseScreen):
             elif event.key == pygame.K_ESCAPE and self._error_message:
                 self.clear_validation_error()
             elif event.key == pygame.K_e and self.app.dev_shortcuts:
-                # Dev-mode helper to visually preview the Banani ValidationBanner.
+                # Dev-mode helper to visually preview the ValidationBanner.
                 if self._error_message:
                     self.clear_validation_error()
                 else:
@@ -152,7 +152,7 @@ class WelcomeScreen(BaseScreen):
         self._elapsed_seconds += max(0.0, float(dt))
 
     # -------------------------------------------------------------------------
-    # Cached Tactical Background (from Banani TacticalBackground.jsx)
+    # Cached Tactical Background
     # -------------------------------------------------------------------------
 
     def _ensure_background(self, width: int, height: int) -> pygame.Surface:
@@ -181,7 +181,7 @@ class WelcomeScreen(BaseScreen):
             ell.center = (width // 2, height)
             pygame.draw.ellipse(glow_layer, (*Palette.TEAL, 2), ell)
 
-        # Subtle top fade strip matching Banani's 220px top ambient wash.
+        # Subtle top fade strip (220px top ambient wash).
         top_wash_h = min(220, height // 3)
         for y in range(0, top_wash_h, 3):
             alpha = int(12 * (1.0 - y / float(max(1, top_wash_h))))
@@ -201,7 +201,7 @@ class WelcomeScreen(BaseScreen):
             pygame.draw.line(grid_layer, color, (0, y), (width, y), 1)
         bg.blit(grid_layer, (0, 0))
 
-        # 3. Decorative background graph topology scaled from Banani's 1440x860 SVG.
+        # 3. Decorative background graph topology scaled to a 1440x860 reference canvas.
         sx = width / 1440.0
         sy = height / 860.0
 
@@ -358,7 +358,7 @@ class WelcomeScreen(BaseScreen):
 
     def _draw_corner_telemetry(self, surface: pygame.Surface, width: int, height: int) -> None:
         font = self.app.theme.fonts.mono_sm
-        coord_color = (63, 90, 81)  # #3f5a51 from Banani
+        coord_color = (63, 90, 81)  # #3f5a51 subtle tactical teal
         now_local = datetime.now().strftime("HORA %H:%M:%S")
         br = font.render(now_local, True, coord_color)
         surface.blit(br, (width - br.get_width() - 36, height - 30))

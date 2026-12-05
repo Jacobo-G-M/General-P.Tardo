@@ -349,7 +349,7 @@ def draw_dashboard_hud_overlays(
     theme: Theme,
     controller: Any,
 ) -> None:
-    """Render Banani Vista 3 tactical legend, live bridge rebuild pill, and zoom hint."""
+    """Render Vista 3 tactical legend, live bridge rebuild pill, and zoom hint."""
     rect = viewport.rect
     font_sm = theme.fonts.mono_sm
 

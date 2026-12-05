@@ -1,4 +1,4 @@
-"""Main tactical dashboard, inspector, and result screen (Banani Vistas 3, 4 & 5)."""
+"""Main tactical dashboard, inspector, and result screen (Vistas 3, 4 & 5)."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ class SimulationScreen(BaseScreen):
 
     Matches the exact constructor contract expected by ``SimulationApp._build_screen``:
     ``SimulationScreen(app, initial_tab="transport", show_result=False, initial_mode="dashboard")``
-    and gracefully renders clean Banani reserve blocks whenever Teammate 1 or Teammate 2
+    and gracefully renders clean reserve blocks whenever Teammate 1 or Teammate 2
     modules are not yet merged into the current Git branch.
     """
 
@@ -371,7 +371,7 @@ class SimulationScreen(BaseScreen):
     # -------------------------------------------------------------------------
 
     def _recompute_layout(self, width: int, height: int) -> None:
-        """Compute responsive Banani dashboard rectangles for (width, height)."""
+        """Compute responsive dashboard rectangles for (width, height)."""
         layout = self.app.theme.layout
         margin = layout.PAD_MD  # 16px outer padding
         gap = 12
@@ -663,7 +663,7 @@ class SimulationScreen(BaseScreen):
         self._fb_rng_btn.active = self.show_ranges_overlay
 
     # -------------------------------------------------------------------------
-    # Clean Banani Reserve Blocks (Pre-Merge Independent Testing)
+    # Clean Reserve Blocks (Pre-Merge Independent Testing)
     # -------------------------------------------------------------------------
 
     def _handle_fallback_top_bar_event(self, event: pygame.event.Event) -> bool:
@@ -695,7 +695,7 @@ class SimulationScreen(BaseScreen):
         theme: Theme,
         ctrl: Optional["SimulationController"],
     ) -> None:
-        """Render a clean Banani KpiClockBar reserve when TopHudBar is not yet merged."""
+        """Render a clean KpiClockBar reserve when TopHudBar is not yet merged."""
         bar = self.top_bar_rect
         draw_panel(
             surface,
@@ -839,7 +839,7 @@ class SimulationScreen(BaseScreen):
         theme: Theme,
         ctrl: Optional["SimulationController"],
     ) -> None:
-        """Render a clean Banani reserve frame for Viewport2D + TacticalMapRenderer."""
+        """Render a clean reserve frame for Viewport2D + TacticalMapRenderer."""
         self._fb_entity_chips = []
         canvas = self.map_rect
         prev_clip = surface.get_clip()

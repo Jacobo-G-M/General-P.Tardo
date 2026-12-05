@@ -1,4 +1,4 @@
-"""Reusable Banani-styled Pygame UI primitives for screens and panels."""
+"""Reusable dark-tactical Pygame UI primitives for screens and panels."""
 
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def draw_wrapped_text(
 
 
 class Button:
-    """Interactive rounded Pygame button supporting Banani semantic variants."""
+    """Interactive rounded Pygame button supporting semantic tactical variants."""
 
     def __init__(
         self,
@@ -198,7 +198,7 @@ class Button:
         return (bg, border, Palette.FOREGROUND)
 
     def draw(self, surface: pygame.Surface, theme: Theme) -> None:
-        """Draw the button using Theme fonts and Banani semantic colors."""
+        """Draw the button using Theme fonts and semantic tactical colors."""
         bg, border, fg = self._resolve_style()
         draw_panel(
             surface,
@@ -303,7 +303,7 @@ class TabBar:
 
 
 class ToggleSwitch:
-    """Pill toggle switch matching Banani MST overlay controls."""
+    """Pill toggle switch for MST and map overlay controls."""
 
     def __init__(
         self,

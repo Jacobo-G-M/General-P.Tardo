@@ -1,4 +1,4 @@
-"""Reusable Banani TowerDetailCard renderer for defense planning summaries."""
+"""Reusable TowerDetailCard renderer for defense planning summaries."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def measure_tower_card_height(
 
     Args:
         selection: One entry from ``controller.planning_summary["selections"]``.
-        theme: Shared Banani Theme instance providing fonts.
+        theme: Shared Theme instance providing fonts.
         card_width: Card width in pixels.
 
     Returns:
@@ -77,7 +77,7 @@ def draw_tower_detail_card(
 
     Args:
         surface: Target Pygame surface.
-        theme: Shared Banani Theme instance.
+        theme: Shared Theme instance.
         selection: Read-only tower selection dict from ``planning_summary``.
         card_rect: Bounding rectangle for this card.
         is_selected: If True, highlights card border and rank badge in acid lime.

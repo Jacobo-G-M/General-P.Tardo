@@ -1,4 +1,4 @@
-"""End-of-simulation result overlay modal (Banani Vista 5)."""
+"""End-of-simulation result overlay modal (Vista 5)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class OutcomeVisualSpec:
 class ResultOverlay:
     """Centered modal overlay rendered over the frozen simulation map at game end.
 
-    Implements Banani's ``vista5_resultado.html`` design in native 2D Pygame and
+    Implements the end-of-simulation modal in native 2D Pygame and
     dynamically adapts to all three official termination states (Section 11):
     - ``VICTORY_ELIMINATION`` (emerald accent, trophy icon)
     - ``VICTORY_RESISTANCE`` (cyan accent, timer icon)
@@ -175,7 +175,7 @@ class ResultOverlay:
         ]
 
     # -------------------------------------------------------------------------
-    # Crisp 2D Vector Icons (matching Banani Icon.jsx glyphs)
+    # Crisp 2D Vector Icons
     # -------------------------------------------------------------------------
 
     @staticmethod
@@ -252,7 +252,7 @@ class ResultOverlay:
         scenario_name: str = "",
         state_override: Optional[str] = None,
     ) -> None:
-        """Render the dimmed backdrop and centered Banani result modal card."""
+        """Render the dimmed backdrop and centered result modal card."""
         fonts = theme.fonts
 
         # 1. Dimmed full-window backdrop.
@@ -265,7 +265,7 @@ class ResultOverlay:
         effective_state = raw_state if raw_state in self.OUTCOME_SPECS else "VICTORY_ELIMINATION"
         spec = self.OUTCOME_SPECS[effective_state]
 
-        # 2. Compute exact centered modal dimensions (680px wide like Banani).
+        # 2. Compute exact centered modal dimensions (680px wide).
         modal_w = min(680, self.rect.width - 48)
         header_h = 194
         body_pad_x = 32

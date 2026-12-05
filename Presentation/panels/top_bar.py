@@ -1,4 +1,4 @@
-"""Top 64px tactical HUD bar (Banani Vista 3 KpiClockBar) for playback and KPIs."""
+"""Top 64px tactical HUD bar (Vista 3 KpiClockBar) for playback and KPIs."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 class TopHudBar:
     """Reusable 64px top HUD bar displaying clock, speed, budget, helicopter, and overlays.
 
-    Translates Banani's ``KpiClockBar`` (``vista3_dashboard.html``) into native
+    Implements the top ``KpiClockBar`` in native
     Pygame 2.x controls. Reads all metrics directly from ``app.controller``
     without implementing any domain logic, and supports both callback-driven
     toggles and direct attribute synchronization with ``SimulationScreen``.
@@ -200,7 +200,7 @@ class TopHudBar:
         show_coverage: Optional[bool] = None,
         show_ranges: Optional[bool] = None,
     ) -> None:
-        """Render the complete Banani top HUD bar onto surface.
+        """Render the complete top HUD bar onto surface.
 
         Args:
             surface: Target Pygame display surface.
@@ -362,7 +362,7 @@ class TopHudBar:
         start_x: int,
         max_width: int,
     ) -> None:
-        """Draw Banani semantic status pill summarizing alive enemy convoy units and HP."""
+        """Draw semantic status pill summarizing alive enemy convoy units and HP."""
         convoy = ctrl.convoy  # type: ignore[attr-defined]
         alive_units = convoy.get_alive_units()
         total_units = len(convoy.units)
@@ -402,7 +402,7 @@ class TopHudBar:
 
     @staticmethod
     def _sync_overlay_button(button: Button, is_on: bool) -> None:
-        """Apply Banani soft-emerald (ON) vs subtle ghost (OFF) overlay pill styling."""
+        """Apply soft-emerald (ON) vs subtle ghost (OFF) overlay pill styling."""
         button.active = False
         button.variant = "emerald" if is_on else "ghost"
 

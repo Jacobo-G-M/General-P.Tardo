@@ -1,4 +1,4 @@
-"""Bottom explanatory event log panel with category filter chips (Banani Vista 3 & 4)."""
+"""Bottom explanatory event log panel with category filter chips (Vista 3 & 4)."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ class LogEntryView:
 class ExplanatoryLogPanel:
     """Bottom 175px explanatory log panel displaying structural and algorithmic events.
 
-    Implements Banani's ``OpsLogPanel`` (Section 13 mandatory requirement) using
+    Implements the ``OpsLogPanel`` (Section 13 mandatory requirement) using
     ``ScrollableContainer`` and ``draw_wrapped_text`` to present ``controller.action_log``
     entries with semantic category badges, Spanish explanations of WHAT happened and
     WHY routes or structures changed, interactive filter chips, and automatic bottom
@@ -336,7 +336,7 @@ class ExplanatoryLogPanel:
         theme: Theme,
         controller: Optional["SimulationController"] = None,
     ) -> None:
-        """Render the Banani OpsLogPanel header, filter chips, and scrollable rows."""
+        """Render the OpsLogPanel header, filter chips, and scrollable rows."""
         if controller is not None:
             self.sync_from_controller(controller)
 

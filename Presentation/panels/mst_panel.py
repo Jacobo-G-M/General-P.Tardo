@@ -1,4 +1,4 @@
-"""Right-hand 400px MST defense-plan summary panel (Banani Vista 2 DefensePanel)."""
+"""Right-hand 400px MST defense-plan summary panel (Vista 2 DefensePanel)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from Presentation.widgets import (
 class MstPanel:
     """Read-only defense planning summary panel backed by ``controller.planning_summary``.
 
-    Replicates Banani's ``DefensePanel`` (``vista2_mst.html``) in pure Pygame 2.x
+    Implements the ``DefensePanel`` in pure Pygame 2.x
     without executing any graph algorithms: renders MST KPIs, the greedy scoring
     formula, a scrollable list of ``TowerDetailCard`` items (delegated to
     ``Presentation.rendering.tower_card``), and three map overlay ``ToggleSwitch``
@@ -161,7 +161,7 @@ class MstPanel:
         theme: Theme,
         controller: Optional[Any],
     ) -> None:
-        """Render the complete Banani DefensePanel using ``controller.planning_summary``."""
+        """Render the complete DefensePanel using ``controller.planning_summary``."""
         draw_panel(
             surface,
             self.rect,

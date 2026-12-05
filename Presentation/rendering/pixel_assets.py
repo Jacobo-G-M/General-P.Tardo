@@ -54,7 +54,7 @@ def bake_pixel_grid(
 class PixelTowerSpriteRenderer:
     """Cached 16x18 procedural pixel-art renderer for defensive Tower nodes.
 
-    Renders crisp, retro-tactical defense towers styled in the Banani obsidian /
+    Renders crisp, retro-tactical defense towers styled in the obsidian /
     emerald / lime / cyan palette with lightweight real-time animations:
       - Planning mode: emerald blueprint tower with pulsing top beacon.
       - Standby (0 soldiers): 4-frame rotating pixel radar sweep + blinking LED.

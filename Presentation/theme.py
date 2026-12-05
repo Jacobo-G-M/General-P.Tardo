@@ -1,4 +1,4 @@
-"""Centralized Banani AI visual design tokens, color palette, and font cache."""
+"""Centralized tactical visual design tokens, color palette, and font cache."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ ColorRGBA = Tuple[int, int, int, int]
 
 @dataclass(frozen=True)
 class Palette:
-    """Exact tactical obsidian/emerald/lime color palette extracted from Banani views."""
+    """Exact tactical obsidian/emerald/lime color palette for the desktop UI."""
 
     # Base surfaces & borders
     BACKGROUND: ColorRGB = (7, 11, 10)          # #070b0a
@@ -66,7 +66,7 @@ class LayoutMetrics:
     MIN_HEIGHT: int = 720
     TARGET_FPS: int = 60
 
-    # Shared dashboard geometry (matches Banani desktop layout)
+    # Shared dashboard geometry (desktop layout)
     TOP_BAR_HEIGHT: int = 64
     MST_HEADER_HEIGHT: int = 58
     RIGHT_PANEL_WIDTH: int = 440

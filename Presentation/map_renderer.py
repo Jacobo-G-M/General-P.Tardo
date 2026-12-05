@@ -185,7 +185,7 @@ class TacticalMapRenderer:
                 )
                 self.effects.draw_combat_effects(surface, viewport, self._overlay_cache)
 
-            # Layer 6: Banani corner HUD badges and tactical legend.
+            # Layer 6: Corner HUD badges and tactical legend.
             if planning_mode:
                 draw_planning_hud_overlays(surface, viewport, theme, controller)
             else:
@@ -559,7 +559,7 @@ class TacticalMapRenderer:
         is_sel: bool,
         restored: bool,
     ) -> None:
-        """Draw Banani bridge midpoint pill with resistance pips and bridge ID."""
+        """Draw bridge midpoint pill with resistance pips and bridge ID."""
         cur, mx = int(bridge.current_resistance), int(bridge.max_resistance)
         accent = Palette.EMERALD if restored else (Palette.AMBER if cur == 1 else Palette.CYAN)
         text_surf = theme.fonts.mono_sm.render(f"{cur}/{mx} {bridge.get_id()}", True, accent)
@@ -589,7 +589,7 @@ class TacticalMapRenderer:
         *,
         is_sel: bool,
     ) -> None:
-        """Draw Banani collapsed bridge card with live reconstruction bar."""
+        """Draw collapsed bridge card with live reconstruction bar."""
         remaining = max(0.0, float(bridge.rebuild_timer))
         progress = max(0.0, min(1.0, 1.0 - (remaining / max(1e-6, float(bridge.rebuild_time)))))
         label = theme.fonts.get(10, mono=True, bold=True).render(

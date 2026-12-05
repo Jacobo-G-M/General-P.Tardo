@@ -1,4 +1,4 @@
-"""Right-hand tactical command and algorithmic inspector panel (Banani Vista 3 & 4)."""
+"""Right-hand tactical command and algorithmic inspector panel (Vista 3 & 4)."""
 
 from __future__ import annotations
 
@@ -29,8 +29,7 @@ if TYPE_CHECKING:
 class CommandPanel:
     """Right-side 440px tactical panel hosting Recruit, Transport, and Inspector tabs.
 
-    Faithfully translates Banani's ``CommandSidePanel`` (``vista3_dashboard.html``)
-    and ``InspectorPanel`` (``vista4_inspector.html``) into native 2D Pygame while
+    Implements the ``CommandSidePanel`` and ``InspectorPanel`` in native 2D Pygame while
     delegating 100% of route calculations, purchases, and atomic validations to
     ``SimulationController`` and read-only domain entity methods.
     """
@@ -331,7 +330,7 @@ class CommandPanel:
         self._refresh_button_states(ctrl)
 
     def draw(self, surface: pygame.Surface, theme: Theme) -> None:
-        """Render the outer Banani command shell, TabBar, and active tab contents."""
+        """Render the outer command shell, TabBar, and active tab contents."""
         ctrl = self.app.controller
         self._sync_controller_state(ctrl)
         self._refresh_button_states(ctrl)
@@ -883,7 +882,7 @@ class CommandPanel:
             self._draw_feedback_banner(surface, theme, fb_rect)
 
     # -------------------------------------------------------------------------
-    # Tab 2: Transport ("Transporte" — Banani Vista 3)
+    # Tab 2: Transport ("Transporte" — Vista 3)
     # -------------------------------------------------------------------------
 
     def _draw_transport_tab(
@@ -893,11 +892,11 @@ class CommandPanel:
         ctrl: "SimulationController",
         body_rect: pygame.Rect,
     ) -> None:
-        """Render Banani Vista 3 quick-recruitment block + tactical transport form."""
+        """Render Vista 3 quick-recruitment block + tactical transport form."""
         cursor_y = body_rect.y
         show_quick_recruit = body_rect.height >= 430
 
-        # A. Top compact recruitment block (matches vista3_dashboard.html lines 1880-2078).
+        # A. Top compact recruitment block.
         if show_quick_recruit:
             hdr = theme.fonts.get(11, mono=True, bold=True).render(
                 "RECLUTAR EN BASE",
@@ -1122,7 +1121,7 @@ class CommandPanel:
         self._deploy_button.draw(surface, theme)
 
     # -------------------------------------------------------------------------
-    # Tab 3: Inspector ("Inspector" — Banani Vista 4)
+    # Tab 3: Inspector ("Inspector" — Vista 4)
     # -------------------------------------------------------------------------
 
     def _draw_inspector_tab(
@@ -1894,7 +1893,7 @@ class CommandPanel:
         field_label: str,
         value_label: str,
     ) -> Tuple[pygame.Rect, pygame.Rect, pygame.Rect]:
-        """Render a Banani selector field with left/right stepper buttons."""
+        """Render a tactical selector field with left/right stepper buttons."""
         draw_panel(surface, rect, bg_color=Palette.SURFACE, border_color=Palette.BORDER, radius=7)
         lbl = theme.fonts.small.render(field_label, True, Palette.MUTED_TEXT)
         surface.blit(lbl, (rect.x + 10, rect.centery - lbl.get_height() // 2))

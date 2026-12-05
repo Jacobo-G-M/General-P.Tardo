@@ -49,7 +49,7 @@ class BaseScreen(ABC):
 
 
 class PlaceholderViewScreen(BaseScreen):
-    """Banani-styled workspace placeholder shown before a teammate's view is built.
+    """Dark-tactical workspace placeholder shown before a teammate's view is built.
 
     Allows all 3 team members to run ``python main.py --view <name>`` from day one,
     inspect live backend telemetry, and switch between views without ImportErrors.
@@ -59,27 +59,27 @@ class PlaceholderViewScreen(BaseScreen):
         "welcome": (
             "Vista 1 — Pantalla de Inicio y Carga JSON",
             "Integrante 1 (Presentation/screens/welcome_screen.py)",
-            "banani_views/vista1_inicio.html",
+            "Especificación UI — Vista 1 (Inicio y carga JSON)",
         ),
         "mst": (
             "Vista 2 — Propuesta Defensiva e Inspección MST (T_E)",
             "Integrante 2 (Presentation/panels/mst_panel.py)",
-            "banani_views/vista2_mst.html",
+            "Especificación UI — Vista 2 (Planificación MST)",
         ),
         "dashboard": (
             "Vista 3 — Dashboard Táctico (Mapa 2D + Mando + Bitácora)",
             "Integrantes 2 y 3 (Presentation/screens/simulation_screen.py)",
-            "banani_views/vista3_dashboard.html",
+            "Especificación UI — Vista 3 (Dashboard táctico)",
         ),
         "inspector": (
             "Vista 4 — Inspector Algorítmico y Estado del Convoy",
             "Integrante 3 (Presentation/panels/command_panel.py)",
-            "banani_views/vista4_inspector.html",
+            "Especificación UI — Vista 4 (Inspector algorítmico)",
         ),
         "result": (
             "Vista 5 — Modal de Resultado Final (Victoria / Derrota)",
             "Integrante 1 (Presentation/panels/result_overlay.py)",
-            "banani_views/vista5_resultado.html",
+            "Especificación UI — Vista 5 (Modal de resultados)",
         ),
     }
 
@@ -184,7 +184,7 @@ class PlaceholderViewScreen(BaseScreen):
 
         body_lines = [
             f"Responsable y archivo destino: {owner}",
-            f"Plano de diseño Banani AI: {blueprint}",
+            f"Referencia de vista: {blueprint}",
             scenario_line,
             "Cuando crees la clase real de esta vista, SimulationApp la cargará automáticamente.",
         ]

@@ -1,4 +1,4 @@
-"""Full-window MST defense planning review screen (Banani Vista 2)."""
+"""Full-window MST defense planning review screen (Vista 2)."""
 
 from __future__ import annotations
 
@@ -24,8 +24,7 @@ if TYPE_CHECKING:
 class MstScreen(BaseScreen):
     """Pre-combat planning screen composing Viewport2D, TacticalMapRenderer, and MstPanel.
 
-    Faithfully translates Banani's ``PlanificacionDefensaMST`` (``vista2_mst.html``)
-    into a pure composition screen:
+    Implements the MST defense-planning review layout as a pure composition screen:
       - 58px top planning header with loaded scenario pill, planning phase badge,
         and the primary CTA button to transition to the live Dashboard.
       - Center-left interactive shared-plane map (``Viewport2D`` +
@@ -135,7 +134,7 @@ class MstScreen(BaseScreen):
         self.map_renderer.update(dt, controller=ctrl)
 
     def draw(self, surface: pygame.Surface) -> None:
-        """Render the complete Banani Vista 2 MST planning workspace."""
+        """Render the complete Vista 2 MST planning workspace."""
         theme = self.app.theme
         ctrl = self.app.controller
         surface.fill(Palette.BACKGROUND)
@@ -164,7 +163,7 @@ class MstScreen(BaseScreen):
     # -------------------------------------------------------------------------
 
     def _recompute_layout(self, width: int, height: int) -> None:
-        """Compute responsive Banani Vista 2 regions for the current window size."""
+        """Compute responsive Vista 2 regions for the current window size."""
         layout = self.app.theme.layout
         pad = layout.PAD_MD  # 16px
         header_h = layout.MST_HEADER_HEIGHT  # 58px
@@ -215,7 +214,7 @@ class MstScreen(BaseScreen):
         self.app.switch_view("dashboard")
 
     # -------------------------------------------------------------------------
-    # Header & Footer Rendering (Banani Vista 2)
+    # Header & Footer Rendering (Vista 2)
     # -------------------------------------------------------------------------
 
     def _draw_header(self, surface: pygame.Surface, ctrl: Optional[Any]) -> None:
