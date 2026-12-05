@@ -88,8 +88,8 @@ class TopHudBar:
 
         # Right-side overlay toggle & JSON loader buttons.
         self._mst_btn: Button = Button(
-            rect=pygame.Rect(0, 0, 104, 26),
-            label="Rutas mínimas",
+            rect=pygame.Rect(0, 0, 122, 26),
+            label="Rutas mín. (T_E)",
             on_click=self._handle_toggle_mst,
             variant="emerald",
             active=self.show_mst,
@@ -166,7 +166,7 @@ class TopHudBar:
         rx = self._ranges_btn.rect.left - 6
         self._coverage_btn.rect = pygame.Rect(rx - 78, cy - 13, 78, 26)
         rx = self._coverage_btn.rect.left - 6
-        self._mst_btn.rect = pygame.Rect(rx - 104, cy - 13, 104, 26)
+        self._mst_btn.rect = pygame.Rect(rx - 122, cy - 13, 122, 26)
         self._right_cluster_left = self._mst_btn.rect.left - 10
 
     def handle_event(self, event: pygame.event.Event) -> bool:
