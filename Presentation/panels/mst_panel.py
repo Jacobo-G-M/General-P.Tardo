@@ -66,13 +66,13 @@ class MstPanel:
 
         self._mst_toggle: ToggleSwitch = ToggleSwitch(
             rect=pygame.Rect(0, 0, 100, 24),
-            label="Mostrar aristas de T_E",
+            label="Mostrar rutas mínimas",
             checked=bool(initial_show_mst),
             on_toggle=self._notify_toggle,
         )
         self._surveillance_toggle: ToggleSwitch = ToggleSwitch(
             rect=pygame.Rect(0, 0, 100, 24),
-            label="Mostrar radios de vigilancia R_v",
+            label="Mostrar radios de vigilancia",
             checked=bool(initial_show_surveillance),
             on_toggle=self._notify_toggle,
         )
@@ -186,7 +186,7 @@ class MstPanel:
         """Render panel title and Prim badge."""
         r, pad = self.rect, 16
         title = theme.fonts.subheading.render(
-            "Propuesta Defensiva (MST T_E)", True, Palette.FOREGROUND
+            "Propuesta Defensiva", True, Palette.FOREGROUND
         )
         surface.blit(title, (r.x + pad, r.y + 14))
 
@@ -221,8 +221,8 @@ class MstPanel:
         tot_len = float(summary.get("total_maze_length", 0.0))
 
         kpi_specs = [
-            (f"{len(selections)}/{k_max}", "Torres (K máx)", Palette.FOREGROUND, Palette.BORDER),
-            (f"{mst_walk:.1f}s", "Peso T_E (pie)", Palette.EMERALD, Palette.BORDER),
+            (f"{len(selections)}/{k_max}", "Torres activas", Palette.FOREGROUND, Palette.BORDER),
+            (f"{mst_walk:.1f}s", "Costo red (a pie)", Palette.EMERALD, Palette.BORDER),
             (f"{cov_ratio * 100.0:.1f}%", f"{cov_len:.0f}m / {tot_len:.0f}m", Palette.FOREGROUND, Palette.EMERALD),
         ]
 
@@ -244,13 +244,6 @@ class MstPanel:
         )
         left_lbl = theme.fonts.mono_sm.render("Cobertura del Laberinto", True, Palette.MUTED_TEXT)
         surface.blit(left_lbl, (r.x + pad, bar_y + 11))
-
-        if selections:
-            last_gain = float(selections[-1].get("marginal_coverage_length", 0.0))
-            right_lbl = theme.fonts.mono_sm.render(
-                f"+{last_gain:.1f}m último pick", True, Palette.EMERALD
-            )
-            surface.blit(right_lbl, (r.right - pad - right_lbl.get_width(), bar_y + 11))
 
     def _draw_tower_cards(
         self, surface: pygame.Surface, theme: Theme, selections: List[Dict[str, Any]]
