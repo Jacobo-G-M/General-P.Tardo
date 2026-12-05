@@ -253,9 +253,7 @@ class MstScreen(BaseScreen):
         x = file_pill.right + 12
 
         # 2. Planning phase status badge (amber).
-        now_s = float(ctrl.logical_clock) if ctrl is not None else 0.0
-        max_s = float(ctrl.config.max_simulation_time) if ctrl is not None else 300.0
-        phase_txt = f"FASE DE PLANIFICACIÓN (PAUSA · {now_s:.2f}s / {max_s:.1f}s)"
+        phase_txt = "FASE DE PLANIFICACIÓN"
         phase_surf = theme.fonts.get(11, mono=True, bold=True).render(
             phase_txt, True, Palette.AMBER
         )
@@ -266,14 +264,7 @@ class MstScreen(BaseScreen):
         pygame.draw.circle(surface, Palette.AMBER, (phase_pill.x + 12, cy), 4)
         surface.blit(phase_surf, (phase_pill.x + 22, cy - phase_surf.get_height() // 2))
 
-        # 3. Advisory hint (shown when horizontal space permits).
-        hint_txt = "Revisa T_E antes de desplegar — sin retorno tras iniciar"
-        hint_surf = theme.fonts.mono_sm.render(hint_txt, True, Palette.MUTED_TEXT)
-        hint_x = self._confirm_btn.rect.left - hint_surf.get_width() - 18
-        if hint_x > phase_pill.right + 16:
-            surface.blit(hint_surf, (hint_x, cy - hint_surf.get_height() // 2))
-
-        # 4. Primary emerald CTA button with vector Play glyph.
+        # 3. Primary emerald CTA button with vector Play glyph.
         self._confirm_btn.enabled = ctrl is not None
         self._confirm_btn.draw(surface, theme)
         icon_col = Palette.PRIMARY_FG if ctrl is not None else Palette.SUBTLE_TEXT
