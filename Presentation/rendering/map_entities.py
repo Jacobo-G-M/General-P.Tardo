@@ -324,7 +324,11 @@ def draw_planning_hud_overlays(
 
     lx, ly = rect.right - 14, rect.y + 20
     for color, label in reversed(
-        [(Palette.SLATE, "Laberinto"), (Palette.EMERALD, "Red mínima"), (Palette.AMBER, "Vigilado")]
+        [
+            (Palette.SLATE, "Laberinto (G_M)"),
+            (Palette.EMERALD, "Red mínima (T_E)"),
+            (Palette.AMBER, "Vigilado"),
+        ]
     ):
         txt = font_sm.render(label, True, Palette.MUTED_TEXT)
         lx -= txt.get_width()
@@ -349,7 +353,7 @@ def draw_dashboard_hud_overlays(
     rect = viewport.rect
     font_sm = theme.fonts.mono_sm
 
-    legend = pygame.Rect(rect.x + 12, rect.bottom - 56, 268, 44)
+    legend = pygame.Rect(rect.x + 12, rect.bottom - 56, 296, 44)
     draw_panel(surface, legend, bg_color=Palette.SURFACE, border_color=Palette.BORDER, radius=8)
 
     x, y1 = legend.x + 10, legend.y + 12
@@ -361,7 +365,7 @@ def draw_dashboard_hud_overlays(
 
     x, y2 = legend.x + 10, legend.y + 30
     pygame.draw.line(surface, Palette.CYAN, (x, y2), (x + 12, y2), 2)
-    t_ge = font_sm.render("Red elevada", True, Palette.MUTED_TEXT)
+    t_ge = font_sm.render("Red elevada (G_E)", True, Palette.MUTED_TEXT)
     surface.blit(t_ge, (x + 16, y2 - t_ge.get_height() // 2))
     x += 30 + t_ge.get_width()
     draw_dashed_line(surface, Palette.DANGER, (x, y2), (x + 16, y2), width=2, dash_len=4.0, gap_len=3.0)
